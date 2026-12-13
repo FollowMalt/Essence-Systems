@@ -88,10 +88,10 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
     <div class="feature-copy reveal">
       <p class="eyebrow">Playlists</p>
       <h2>Make your own. <em>Or let Astra.</em></h2>
-      <p>Build and reorder your own playlists, or let Astra Playlists put together your top songs, recently added, rediscoveries and artist mixes, updated as you listen. New in 1.2: give any playlist its own picture, from a photo or the camera, and its own color.</p>
-      <ul class="feature-points"><li>Import from Spotify and Apple Music, or .txt and .m3u files on the phone</li><li>Songs matched even when they're named a bit differently, with a preview first</li><li>Sync any playlist to your players</li></ul>
+      <p>Build and reorder your own playlists, or let Astra Playlists put together your top songs, recently added, rediscoveries and artist mixes, updated as you listen. New in 1.2: give any playlist its own picture, from a photo or the camera, and its own color. Since 1.2.2 you can make a cover right in Astra: lay out your photos as one, two, four, nine or a collage, tint it a color, put the name on it, and draw on it.</p>
+      <ul class="feature-points"><li>Make your own cover and doodle on it</li><li>Import from Spotify and Apple Music, or .txt and .m3u files on the phone</li><li>Songs matched even when they're named a bit differently, with a preview first</li><li>Sync any playlist to your players</li></ul>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html ui="playlists" label="Astra playlists" %}</div>
+    <div class="feature-media feature-media--combo reveal" data-grow>{% include screen.html ui="playlists" label="Astra playlists" %}{% include screen.html device="phone" ui="phone-cover" label="Making a playlist cover on the phone" %}</div>
   </div>
 </section>
 
@@ -159,7 +159,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
     <div class="section-head center">
       <p class="eyebrow reveal">Every screen you own</p>
       <h2 class="title reveal">Your phone. <em class="ax-em">Your TV.</em> Your library.</h2>
-      <p class="lede reveal">The phone page streams your whole library over your own private network. The next 15 minutes of music load ahead, so skips are instant and dead spots don't stop the music, and Auto quality switches to a lighter copy on a weak signal. Browse, play, tune in to Astra Radio, add songs from your phone and review Smart Library. On a Fire TV, Astra TV plays with the remote. Astra for iPhone and iPad is on its way.</p>
+      <p class="lede reveal">The phone page streams your whole library over your own private network, now with HLS streaming so songs start faster and hold up better on a weak signal. The next 15 minutes of music load ahead, so skips are instant and dead spots don't stop the music, and Auto quality switches to a lighter copy on a weak signal. Browse, play, tune in to Astra Radio, add songs from your phone and review Smart Library. On a Fire TV, Astra TV plays with the remote. Astra for iPhone and iPad is on its way.</p>
     </div>
     <div class="anywhere-row">
       {% include screen.html device="phone" ui="phone-settings" label="Astra phone playback settings" class="reveal" %}
@@ -189,8 +189,11 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
     <div class="actions reveal">
       {% if site.astra_download_url != "" %}<a class="btn" href="{{ site.astra_download_url }}">Download Astra {{ site.astra_version }} for Windows <span class="arrow">↓</span></a>
       <a class="btn btn--ghost" href="{{ '/download.html' | relative_url }}">The Essence Launcher</a>
+      {% elsif site.launcher_url != "" %}<a class="btn" href="{{ site.launcher_url }}">Get Astra with the Essence Launcher <span class="arrow">↓</span></a>
+      <a class="btn btn--ghost" href="{{ '/download.html' | relative_url }}">How it works</a>
       {% else %}<a class="btn" href="{{ '/download.html' | relative_url }}">Coming to the Essence Launcher <span class="arrow">→</span></a>{% endif %}
     </div>
+    {% if site.astra_download_url == "" and site.launcher_url != "" %}<p class="fine-print reveal">Free. Install the launcher, then click Install next to Astra. If Windows shows "Windows protected your PC", click More info, then Run anyway.</p>{% endif %}
     {% if site.astra_download_url != "" %}<p class="fine-print reveal">Free. Extract the zip and double-click <b>Install Astra.cmd</b>; it downloads Astra and checks it before installing. Astra keeps itself up to date.</p>{% endif %}
   </div>
 </section>

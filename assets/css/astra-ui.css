@@ -616,3 +616,25 @@
 .ax-th-outside .ax-banner { background: rgba(18, 26, 56, .3); }
 .ax-th-outside { --t2: #dfe6f7; --t3: #c3cce4; }
 .ax-th-outside .ax-row { background: linear-gradient(90deg, hsl(var(--a) 45% 26% / .6), rgba(18, 26, 56, .2) 70%); }
+/* phone: Make a cover (playlist cover maker, 1.2.2) */
+.axn--cover { font-size: 4cqw; }
+.axc-art { position: relative; flex: none; aspect-ratio: 1; margin: 2% 6% 4%; border-radius: 7%; overflow: hidden; box-shadow: 0 2em 3.5em -1.5em hsl(var(--a) 80% 45% / .7); }
+.axc-grid { position: absolute; inset: 0; display: grid !important; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 2px; background: #000; }
+.axc-grid .ax-cover { width: 100%; height: 100%; border-radius: 0; aspect-ratio: auto; }
+.axc-grid .ax-cover:first-child { grid-area: 1 / 1 / 3 / 3; }
+.axc-grid .ax-cover:nth-child(5) { grid-column: 2 / 4; }
+.axc-tint { position: absolute; inset: 0; background: linear-gradient(160deg, hsl(var(--a) 90% 60% / .45), hsl(var(--a) 80% 30% / .55)); mix-blend-mode: color; }
+.axc-art::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, #000a); }
+.axc-doodle { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px hsl(var(--a) 90% 60%)); }
+.axc-doodle path:nth-child(2) { stroke: #ffd34d; }
+.axc-doodle path:nth-child(3) { stroke: #ff6fae; }
+.axc-name { position: absolute; left: 6%; bottom: 5%; z-index: 2; font-size: 1.35em; font-weight: 800; letter-spacing: .01em; text-shadow: 0 2px 8px #000a; }
+.axc-seg { flex: none !important; margin: 0 0 4% !important; }
+.axc-seg em { font-size: .78em; }
+.axc-btns { flex: none; display: flex !important; gap: .45em; margin-bottom: 4%; }
+.axc-btns em { flex: 1; text-align: center; font-style: normal; font-weight: 600; font-size: .8em; padding: .55em 0; border-radius: .7em; border: 1px solid #2e2a4d; background: #0d0b1c; color: #d9d6f0; }
+.axc-btns em.on { border-color: hsl(var(--a) 80% 65%); color: hsl(var(--a) 90% 78%); }
+.axc-sw { display: flex !important; gap: .55em; margin: 0 0 5% .2em; }
+.axc-sw i { width: 1.5em; height: 1.5em; border-radius: 50%; background: hsl(var(--h) 75% 58%); }
+.axc-sw i.on { outline: 2px solid #fff; outline-offset: 2px; }
+.axc-use { margin-top: auto; text-align: center; font-weight: 700; padding: .75em 0; border-radius: .9em; background: #f1eefc; color: #120d24; }
