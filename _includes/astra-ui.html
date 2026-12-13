@@ -1,7 +1,7 @@
 {%- comment -%}
   A rebuilt, generic Astra interface. {% include astra-ui.html view="home" %}
   Desktop views: home, songs, albums, artist, playlists, nowplaying, lyrics, eq, radio, smart, devices, device, rewind.
-  Other screens: phone (Now Playing), phone-lyrics, phone-radio, phone-library, tv. All music is made up (see _data/astra_demo.yml).
+  Other screens: phone (Now Playing), phone-lyrics, phone-radio, phone-library, phone-cover, tv. All music is made up (see _data/astra_demo.yml).
 {%- endcomment -%}
 {%- assign d = site.data.astra_demo -%}{%- assign np = d.songs[2] -%}{%- assign v = include.view -%}
 {%- capture ic_shuf -%}<svg viewBox="0 0 24 24"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 4.6c1.1 1.7 2.3 2.7 4.3 2.7H21M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M14.3 8.4c.8-.9 1.8-1.4 3.2-1.4H21M18.5 4.5 21 7l-2.5 2.5M18.5 14.5 21 17l-2.5 2.5"/></svg>{%- endcapture -%}
@@ -58,6 +58,26 @@
   <div class="axn-seg"><em class="on">This phone</em><em>Computer</em></div>
   {%- endif -%}
   {%- endif -%}
+</div>
+{%- elsif v == "phone-cover" -%}
+{%- assign pl = d.playlists[1] -%}
+<div class="ax ax-phone axn axn--cover" aria-hidden="true" style="--a:{{ pl.b }};--b:{{ pl.a }}">
+  <div class="axn-status"><b>9:41</b><i class="axn-island"></i><span class="axn-batt"><i></i></span></div>
+  <div class="axn-head"><i class="axn-chev axn-chev--back"></i><b class="axn-title">Make a cover</b><em></em></div>
+  <div class="axc-art">
+    <div class="axc-grid">{% for s in d.songs limit:5 %}{% include astra-cover.html s=s %}{% endfor %}</div>
+    <i class="axc-tint"></i>
+    <svg class="axc-doodle" viewBox="0 0 100 100"><path d="M14 30c6-9 14-9 18 0s12 9 18 0 12-9 18 0"/><path d="M76 14l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/><path d="M22 64c-6-7 3-14 8-7 5-7 14 0 8 7l-8 8z"/></svg>
+    <b class="axc-name">{{ pl.name }}</b>
+  </div>
+  <small class="axn-sec">LAYOUT</small>
+  <div class="axn-seg axn-seg--sm axc-seg"><em>One</em><em>Two</em><em>Four</em><em>Nine</em><em class="on">Collage</em></div>
+  <div class="axc-btns"><em>＋ Add photos</em><em>Shuffle</em><em class="on">✎ Draw</em></div>
+  <small class="axn-sec">NAME ON IT</small>
+  <div class="axn-seg axn-seg--sm axc-seg"><em class="on">Along the bottom</em><em>Big</em><em>None</em></div>
+  <small class="axn-sec">COLOUR</small>
+  <div class="axc-sw"><i style="--h:330" class="on"></i><i style="--h:15"></i><i style="--h:45"></i><i style="--h:160"></i><i style="--h:200"></i><i style="--h:265"></i></div>
+  <div class="axc-use">Use this cover</div>
 </div>
 {%- elsif v == "phone-library" -%}
 <div class="ax ax-phone ax-phone--lib" aria-hidden="true">
