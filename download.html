@@ -8,15 +8,15 @@ body_class: download
   <div class="dl-glow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container dl-hero-grid">
     <div>
-      <p class="eyebrow reveal">The Essence Launcher 1.0.1 · Almost here</p>
+      <p class="eyebrow reveal">The Essence Launcher {{ site.launcher_version }} · Out now</p>
       <h1 class="display reveal">One download. <em>Every app.</em></h1>
-      <p class="lede reveal">The Essence Launcher is down to its last two tests: one app that downloads, installs and updates all of our apps from one place. Install it once, then pick what you want.</p>
+      <p class="lede reveal">The Essence Launcher is here: one app that downloads, installs and updates all of our apps from one place. Install it once, then pick what you want.</p>
       <div class="actions reveal">
         {% if site.launcher_url != "" %}<a class="btn" href="{{ site.launcher_url }}">Download for Windows <span class="arrow">↓</span></a>
         {% else %}<span class="btn btn--soon" aria-disabled="true">Almost here</span>{% endif %}
         <a class="btn btn--ghost" href="#how">How it works</a>
       </div>
-      <p class="fine-print reveal">For Windows PCs. Follow the <a href="{{ '/updates.html' | relative_url }}">updates</a> to hear when it's ready.</p>
+      <p class="fine-print reveal">Free, for Windows 10 and 11. Already have Astra? The launcher takes it over without reinstalling or touching your library.</p>
       {% if site.astra_download_url != "" %}<p class="fine-print reveal">Want Astra now? <a href="{{ site.astra_download_url }}">Download Astra {{ site.astra_version }} for Windows</a> on its own. The launcher will take over its updates when it's out.</p>{% endif %}
     </div>
     <div class="reveal" data-grow>{% include launcher-ui.html %}</div>
@@ -25,10 +25,10 @@ body_class: download
 
 <section class="section" id="how">
   <div class="container">
-    <div class="section-head center"><p class="eyebrow reveal">How it works</p><h2 class="title reveal">Three steps, <em class="accent">then it takes care of itself.</em></h2><p class="lede reveal" style="margin-inline:auto">Here's how it will work once it's ready.</p></div>
+    <div class="section-head center"><p class="eyebrow reveal">How it works</p><h2 class="title reveal">Three steps, <em class="accent">then it takes care of itself.</em></h2><p class="lede reveal" style="margin-inline:auto">Install it once, and it looks after everything from there.</p></div>
     <ol class="dl-steps">
-      <li class="reveal" style="--c:#E0C18B"><span>1</span><h3>Download the launcher</h3><p>One small download for your PC.</p></li>
-      <li class="reveal" style="--c:#48D7D0"><span>2</span><h3>Pick your apps</h3><p>Choose Astra, Allura or both, and the launcher installs them for you.</p></li>
+      <li class="reveal" style="--c:#E0C18B"><span>1</span><h3>Download and open it</h3><p>Run <b>Essence-Launcher-Setup.exe</b>. If Windows shows "Windows protected your PC", click <b>More info</b>, then <b>Run anyway</b>. That screen appears because the launcher isn't code-signed yet.</p></li>
+      <li class="reveal" style="--c:#48D7D0"><span>2</span><h3>Pick your apps</h3><p>Install Astra with one click. Allura joins the launcher when it's ready.</p></li>
       <li class="reveal" style="--c:#FF6FAE"><span>3</span><h3>Stay up to date</h3><p>The launcher checks each update against Essence's signature, backs up your library, installs it and makes sure it opens. If it doesn't, the old version goes straight back.</p></li>
     </ol>
   </div>
@@ -40,11 +40,11 @@ body_class: download
     <div class="dl-app-grid">
       <a class="dl-app dl-app--astra reveal" href="{{ '/projects/astra/' | relative_url }}">
         <img class="dl-icon dl-icon--img" src="{{ '/assets/img/astra/astra-icon.svg' | relative_url }}" alt="">
-        <div><p class="eyebrow">Astra · Music{% if site.astra_download_url != "" %} · Out now{% endif %}</p><h3>Your own streaming app, for music you own.</h3><p>Living themes, library, artist pages, playlists, lyrics, Astra Radio, EQ, Smart Library, Walkman and iPod sync, phone and TV.</p><small>Astra {{ site.astra_version }} · Windows 10 or 11 · See Astra →</small></div>
+        <div><p class="eyebrow">Astra · Music · Out now</p><h3>Your own streaming app, for music you own.</h3><p>Living themes, library, artist pages, playlists, lyrics, Astra Radio, EQ, Smart Library, Walkman and iPod sync, phone and TV.</p><small>Astra {{ site.astra_version }} · Windows 10 or 11 · See Astra →</small></div>
       </a>
       <a class="dl-app dl-app--allura reveal" href="{{ '/projects/allura.html' | relative_url }}">
         <img class="dl-icon" src="{{ '/assets/img/allura/allura_logo_flat.svg' | relative_url }}" alt="">
-        <div><p class="eyebrow">Allura · Private AI · Developer Beta</p><h3>An AI that lives on your own computer.</h3><p>Conversation, research with sources, everyday tools and Allura Link for your phone.</p><small>In active development · See Allura →</small></div>
+        <div><p class="eyebrow">Allura · Private AI · Coming to the launcher</p><h3>An AI that lives on your own computer.</h3><p>Conversation, research with sources, everyday tools and Allura Link for your phone.</p><small>In active development · See Allura →</small></div>
       </a>
     </div>
   </div>
