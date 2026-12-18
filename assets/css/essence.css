@@ -515,5 +515,5 @@ em.accent { font-style: italic; color: var(--gold-lit); }
 .live-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
 .update ul { margin: 10px 0 0; padding-left: 20px; color: var(--text-muted); }
 .update ul li + li { margin-top: 4px; }
-.update p + p { margin-top: 10px; }
+.update p + p, .update ul + p { margin-top: 12px; }
 .update .live-more { margin-top: 12px; font-size: 14px; }
