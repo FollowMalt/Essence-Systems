@@ -508,3 +508,12 @@ em.accent { font-style: italic; color: var(--gold-lit); }
 .page-hero { background: radial-gradient(60% 70% at 85% 0%, rgba(255, 79, 163, .2), transparent 70%), radial-gradient(50% 60% at 0% 30%, rgba(27, 56, 40, .7), transparent 70%), radial-gradient(40% 40% at 40% 100%, rgba(62, 230, 224, .1), transparent 70%), var(--night); }
 /* Astra's real app icon (assets/img/astra/astra-icon.svg) */
 .dl-app--astra .dl-icon--img, .ln-icon[src*="astra-icon"] { padding: 0; background: none; box-shadow: 0 10px 26px -8px #9b5cff; }
+
+/* Automatic release cards (assets/js/releases.js) */
+.update-meta time, .live-chip { white-space: nowrap; }
+.live-chip { margin-left: auto; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-lit); display: inline-flex; align-items: center; gap: 6px; }
+.live-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.update ul { margin: 10px 0 0; padding-left: 20px; color: var(--text-muted); }
+.update ul li + li { margin-top: 4px; }
+.update p + p { margin-top: 10px; }
+.update .live-more { margin-top: 12px; font-size: 14px; }

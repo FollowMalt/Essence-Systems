@@ -1,5 +1,5 @@
 {% assign proj = site.data.projects[include.update.project] %}
-<article class="update reveal" data-project="{{ include.update.project }}" style="--tag: {{ proj.color | default: '#C8A26A' }}">
+<article class="update reveal" data-project="{{ include.update.project }}"{% if include.update.release %} data-release="{{ include.update.release }}"{% endif %} style="--tag: {{ proj.color | default: '#C8A26A' }}">
   <div class="update-meta">
     <span class="tag">{{ proj.name | default: include.update.project }}</span>
     <time datetime="{{ include.update.date | date_to_xmlschema }}">{{ include.update.date | date: "%B %-d, %Y" }}</time>
