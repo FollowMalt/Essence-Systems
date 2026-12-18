@@ -20,6 +20,8 @@
     {{ content }}
   </main>
   {% include footer.html %}
+  <script>window.ESSENCE_SITE = { projects: {{ site.data.projects | jsonify }}, download: {{ '/download.html' | relative_url | jsonify }} };</script>
   <script src="{{ '/assets/js/essence.js' | relative_url }}" defer></script>
+  <script src="{{ '/assets/js/releases.js' | relative_url }}" defer></script>
 </body>
 </html>

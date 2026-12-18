@@ -21,10 +21,11 @@ defaults:
 
 exclude: [README.md, Gemfile, Gemfile.lock, vendor]
 
+# Version numbers below are the fallback: the site switches them to the newest GitHub release by itself.
 # The Essence Launcher download. Put the file's link here and every Download button goes live.
 launcher_url: "https://github.com/FollowMalt/Essence-Systems/releases/download/launcher-latest/Essence-Launcher-Setup.exe"
-launcher_version: "1.0.4"
+launcher_version: "1.0.5"
 # Astra on its own (a small installer that downloads the newest Astra). Empty now that the launcher is out:
 # the launcher is the one download. Old link: https://github.com/FollowMalt/Essence-Systems/releases/download/astra-latest/Astra-Setup.zip
 astra_download_url: ""
-astra_version: "1.2.3"
+astra_version: "1.2.4"
