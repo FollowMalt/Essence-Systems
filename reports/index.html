@@ -29,6 +29,7 @@ permalink: /reports/
 
       <div class="rp-session" id="session" hidden>
         <button class="rp-btn" id="refresh" type="button" title="Check for new reports">Refresh</button>
+        <button class="rp-btn" id="keys" type="button" title="Let other projects read the reports">Project keys</button>
         <button class="rp-btn" id="export" type="button" title="Download every report as a file">Download all</button>
         <button class="rp-btn" id="logout" type="button">Log out</button>
       </div>
@@ -53,9 +54,10 @@ permalink: /reports/
         </div>
         <div class="rp-filters">
           <div class="rp-seg" id="f-app">
-            <button data-v="" class="is-on">Both</button>
+            <button data-v="" class="is-on">All</button>
             <button data-v="astra" class="astra">Astra</button>
             <button data-v="allura" class="allura">Allura</button>
+            <button data-v="launcher" class="launcher">Launcher</button>
           </div>
           <select id="f-status" aria-label="Status">
             <option value="open">Open</option>

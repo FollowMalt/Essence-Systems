@@ -26,7 +26,20 @@ export const AREAS = {
     ["Settings", ["setting", "option", "toggle", "preference", "config"]],
     ["Install & updates", ["install", "installer", "update", "launcher", "download", "setup", "uninstall", "version", "beta"]],
   ],
+  launcher: [
+    ["Installing the launcher", ["install", "installer", "setup", "smartscreen", "protected", "uninstall", "antivirus", "defender", "admin"]],
+    ["Updating apps", ["update", "download", "progress", "stuck", "version", "rollback", "catalog", "beta", "stable", "downgrade", "older", "mode", "semi", "manual", "full"]],
+    ["Opening apps", ["open", "launch", "start", "close", "reopen", "play", "astra", "allura", "running"]],
+    ["Launcher self-update", ["self", "relaunch", "restart", "new launcher"]],
+    ["Tray & startup", ["tray", "startup", "windows start", "boot", "background", "minimize", "minimise", "notification", "icon"]],
+    ["Look & layout", ["flicker", "flickering", "spazz", "glitch", "theme", "colour", "color", "ui", "layout", "font", "design", "animation", "button", "screen", "window", "look", "card"]],
+    ["Settings", ["setting", "option", "toggle", "preference", "folder", "location", "path"]],
+    ["Speed & crashes", ["slow", "lag", "freeze", "frozen", "hang", "crash", "cpu", "memory", "loading", "load", "error", "fail", "failed"]],
+  ],
 };
+
+// How each app is named on the page and in messages.
+export const APP_NAMES = { astra: "Astra", allura: "Allura", launcher: "Essence Launcher" };
 
 export const OTHER = "Other";
 export const APPS = Object.keys(AREAS);

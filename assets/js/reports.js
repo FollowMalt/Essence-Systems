@@ -14,7 +14,8 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   };
-  var APP_NAME = { astra: "Astra", allura: "Allura" };
+  var APP_NAME = { astra: "Astra", allura: "Allura", launcher: "Essence Launcher" };
+  var APPS = ["astra", "allura", "launcher"];
 
   var state = { token: localStorage.getItem("rp_token"), view: "issues", app: "", status: "open", sort: "recent", q: "", issues: [], areas: {}, reports: [], openId: null };
 
@@ -76,6 +77,7 @@
       .then(function () { btn.disabled = false; });
   });
   $("#logout").addEventListener("click", function () { logout(); });
+  $("#keys").addEventListener("click", openKeys);
   $("#refresh").addEventListener("click", function () { loadAll(); });
   $("#export").addEventListener("click", function () {
     api("/admin/export", { raw: true }).then(function (r) { return r.blob(); }).then(function (b) {
@@ -120,9 +122,11 @@
   function loadStats() {
     return api("/admin/stats").then(function (d) {
       state.areas = d.areas;
+      if (d.app_names) { APP_NAME = d.app_names; APPS = d.apps || APPS; }
       var s = d.stats;
       $("#stats").innerHTML =
-        stat(s.open_issues, "open issues") + stat(s.astra_open, "Astra", "astra") + stat(s.allura_open, "Allura", "allura") +
+        stat(s.open_issues, "open issues") +
+        APPS.map(function (a) { return stat((s.open_by_app || {})[a], APP_NAME[a], a); }).join("") +
         stat(s.reports_week, "reports this week") + stat(s.reports, "reports in total");
       var warn = $("#unsorted");
       if (warn) warn.remove();
@@ -161,7 +165,7 @@
     }
     var sorter = state.sort === "count" ? function (a, b) { return b.count - a.count || b.last_seen - a.last_seen; } : function (a, b) { return b.last_seen - a.last_seen; };
     var html = "";
-    ["astra", "allura"].forEach(function (app) {
+    APPS.forEach(function (app) {
       var mine = list.filter(function (i) { return i.app === app; });
       if (!mine.length) return;
       var byArea = {};
@@ -304,6 +308,53 @@
         api("/admin/reports/" + encodeURIComponent(el.dataset.report), { method: "DELETE" })
           .then(function () { return afterChange(); })
           .then(function () { state.issues.some(function (x) { return x.id === i.id; }) ? openIssue(i.id) : closeDrawer(); });
+      });
+    });
+  }
+
+  // ---------- project keys ----------
+  function openKeys() {
+    state.openId = "keys";
+    drawer.classList.add("is-open"); drawer.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden";
+    $("#drawer-body").innerHTML = '<p class="rp-empty">Loading…</p>';
+    api("/admin/keys").then(function (d) { renderKeys(d); }).catch(function (e) { $("#drawer-body").innerHTML = '<p class="rp-error">' + esc(e.message) + "</p>"; });
+  }
+
+  function renderKeys(d, fresh) {
+    var html = '<p class="eyebrow">Access</p><h2 id="d-title">Project keys</h2>' +
+      '<p class="muted">A key lets another project, like the Astra or Allura Claude projects, read reports and their technical info, mark issues fixed and delete them, without your password. Each key only sees the apps you tick.</p>';
+    if (fresh) {
+      html += '<div class="rp-newkey"><b>New key for ' + esc(fresh.name) + '</b><p class="fine">Copy it now: it is shown only once. Paste it straight into that project\'s settings, not into a chat.</p>' +
+        '<code id="newkey">' + esc(fresh.key) + '</code><div class="rp-row"><button class="rp-btn rp-btn--small rp-btn--gold" id="copykey" type="button">Copy</button></div></div>';
+    }
+    html += '<form class="rp-block rp-keyform" id="keyform"><h3>New key</h3>' +
+      '<label>Name <input id="k-name" placeholder="e.g. Astra project" required maxlength="60"></label>' +
+      '<div class="rp-row">' + APPS.map(function (a) { return '<label class="rp-check"><input type="checkbox" value="' + a + '" checked> ' + esc(APP_NAME[a]) + "</label>"; }).join("") + "</div>" +
+      '<label class="rp-check"><input type="checkbox" id="k-del" checked> Can delete reports and issues</label>' +
+      '<div class="rp-row"><button class="rp-btn rp-btn--small rp-btn--gold" type="submit">Make key</button></div></form>' +
+      '<div class="rp-block"><h3>Keys in use (' + d.keys.length + ")</h3>" +
+      (d.keys.length ? d.keys.map(function (k) {
+        return '<article class="rp-piece"><p class="rp-piece__text"><b>' + esc(k.name) + '</b> <span class="fine">' + esc(k.hint || "") + "</span></p>" +
+          '<p class="rp-piece__meta"><span>' + k.apps.map(function (a) { return esc(APP_NAME[a] || a); }).join(", ") + "</span><span>" + (k.can_delete ? "read, fix, delete" : "read and fix only") + "</span>" +
+          "<span>made " + ago(k.created_at) + "</span><span>" + (k.last_used ? "last used " + ago(k.last_used) : "not used yet") + "</span></p>" +
+          '<div class="rp-row"><button class="rp-btn rp-btn--small rp-btn--quiet" data-revoke="' + k.id + '" type="button">Turn off this key</button></div></article>';
+      }).join("") : '<p class="fine">No keys yet.</p>') + "</div>";
+    $("#drawer-body").innerHTML = html;
+    var copy = $("#copykey");
+    if (copy) copy.addEventListener("click", function () {
+      navigator.clipboard.writeText(fresh.key).then(function () { copy.textContent = "Copied"; });
+    });
+    $("#keyform").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var apps = $$("#keyform .rp-row input[type=checkbox]").filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+      api("/admin/keys", { method: "POST", body: { name: $("#k-name").value, apps: apps, can_delete: $("#k-del").checked } })
+        .then(function (made) { return api("/admin/keys").then(function (list) { renderKeys(list, made); }); })
+        .catch(function (err) { alert(err.message); });
+    });
+    $$("[data-revoke]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!confirm("Turn off this key? Anything using it stops working straight away.")) return;
+        api("/admin/keys/" + b.dataset.revoke, { method: "DELETE" }).then(function () { return api("/admin/keys"); }).then(function (list) { renderKeys(list); });
       });
     });
   }

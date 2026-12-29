@@ -1,7 +1,7 @@
 // Essence reports service: receives feedback from Astra and Allura, sorts it
 // into issues, and serves the private reports page on the website.
 
-import { APPS, AREAS, OTHER } from "./areas.js";
+import { APPS, AREAS, OTHER, APP_NAMES } from "./areas.js";
 import {
   splitReport, classify, tokens, bestIssue, addToProfile, newDetails,
   pickTitle, summaryLine, sortVersions, topWords, clean, tidy,
@@ -14,6 +14,7 @@ const DAY = 86400000;
 
 // Tables are created on first use, so no setup step is needed (same as schema.sql).
 const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS api_keys ( id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, apps TEXT NOT NULL, can_delete INTEGER NOT NULL DEFAULT 1, key_hash TEXT NOT NULL UNIQUE, hint TEXT, created_at INTEGER NOT NULL, last_used INTEGER, revoked INTEGER NOT NULL DEFAULT 0 )`,
   `CREATE TABLE IF NOT EXISTS reports ( id TEXT PRIMARY KEY, app TEXT NOT NULL, version TEXT, kind TEXT NOT NULL DEFAULT 'bug', message TEXT NOT NULL, contact TEXT, platform TEXT, extra TEXT, ip_hash TEXT, created_at INTEGER NOT NULL )`,
   `CREATE INDEX IF NOT EXISTS reports_app_time ON reports (app, created_at)`,
   `CREATE INDEX IF NOT EXISTS reports_ip_time ON reports (ip_hash, created_at)`,
@@ -77,7 +78,7 @@ function corsHeaders(request, env, open) {
   if (origin && allowed.includes(origin)) {
     return {
       "access-control-allow-origin": origin, vary: "origin",
-      "access-control-allow-headers": "content-type, authorization",
+      "access-control-allow-headers": "content-type, authorization, x-essence-key",
       "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
     };
   }
@@ -172,7 +173,7 @@ async function aiSummarize(env, id) {
     const { results } = await env.DB.prepare(
       "SELECT text FROM pieces WHERE issue_id = ? ORDER BY created_at DESC LIMIT 25"
     ).bind(id).all();
-    const app = issue.app === "astra" ? "Astra (a music player app)" : "Allura (a private local AI assistant)";
+    const app = { astra: "Astra (a music player app)", allura: "Allura (a private local AI assistant)", launcher: "the Essence Launcher (a Windows app that installs, updates and opens the other apps)" }[issue.app] || issue.app;
     const prompt =
       `These are user feedback reports about one problem in ${app}. ` +
       `Reply with only JSON: {"title": "short plain title, max 9 words", "summary": "2 or 3 sentences: what people report, ` +
@@ -397,6 +398,12 @@ async function receiveReport(request, env, ctx) {
     if (extra.length > 20000) extra = extra.slice(0, 20000) + "…";
   }
 
+  // "test": true checks a report without saving it, and shows how it would be sorted.
+  if (body.test === true) {
+    const preview = splitReport(app, message).map((text) => ({ text, area: classify(app, text) }));
+    return json({ ok: true, test: true, saved: false, app, kind, version, extra_chars: extra ? extra.length : 0, pieces: preview });
+  }
+
   const now = Date.now();
   const ip = await ipHash(request, env);
   const limit = Number(env.MAX_REPORTS_PER_HOUR || 20);
@@ -415,7 +422,7 @@ async function receiveReport(request, env, ctx) {
 
   ctx.waitUntil((async () => {
     for (const issueId of touched) await aiSummarize(env, issueId);
-    const name = app === "astra" ? "Astra" : "Allura";
+    const name = APP_NAMES[app] || app;
     await notify(env, `New ${name} ${kind}${version ? ` (${version})` : ""}: ${message.slice(0, 300)}\n` +
       `${pieces.length} part${pieces.length === 1 ? "" : "s"}, ${created.length} new issue${created.length === 1 ? "" : "s"}.`);
   })());
@@ -444,20 +451,66 @@ async function login(request, env) {
   return json({ ok: true, token, expires: exp });
 }
 
-async function authorized(request, env) {
-  if (!env.ADMIN_PASSWORD) return false;
+// Who is asking: Jonathan on the reports page (every app, can manage keys), or a
+// project holding a key (only its apps). Keys come as "Authorization: Bearer ek_..."
+// or "X-Essence-Key: ek_...".
+async function whoIs(request, env) {
   const auth = request.headers.get("authorization") || "";
-  const token = auth.replace(/^Bearer\s+/i, "");
+  const token = (request.headers.get("x-essence-key") || auth.replace(/^Bearer\s+/i, "")).trim();
+  if (!token) return null;
+  if (token.startsWith("ek_")) {
+    const hash = await sha256("key|" + token);
+    const row = await env.DB.prepare("SELECT * FROM api_keys WHERE key_hash = ? AND revoked = 0").bind(hash).first();
+    if (!row) return null;
+    const now = Date.now();
+    if (!row.last_used || now - row.last_used > 600000) {
+      await env.DB.prepare("UPDATE api_keys SET last_used = ? WHERE id = ?").bind(now, row.id).run();
+    }
+    return { admin: false, name: row.name, apps: parse(row.apps, []).filter((a) => APPS.includes(a)), canDelete: !!row.can_delete };
+  }
+  if (!env.ADMIN_PASSWORD) return null;
   const [exp, sig] = token.split(".");
-  if (!exp || !sig || Number(exp) < Date.now()) return false;
-  return sameText(sig, await hmac("session|" + env.ADMIN_PASSWORD, exp));
+  if (!exp || !sig || Number(exp) < Date.now()) return null;
+  if (!sameText(sig, await hmac("session|" + env.ADMIN_PASSWORD, exp))) return null;
+  return { admin: true, name: "admin", apps: APPS, canDelete: true };
 }
 
-async function listIssues(url, env) {
-  const app = url.searchParams.get("app");
+const appFilter = (who, app) => {
+  const apps = app && APPS.includes(app) ? who.apps.filter((a) => a === app) : who.apps;
+  return { sql: `app IN (${apps.map(() => "?").join(",") || "NULL"})`, args: apps };
+};
+
+// ---------- project keys (reports page only) ----------
+
+async function listKeys(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT id, name, apps, can_delete, hint, created_at, last_used FROM api_keys WHERE revoked = 0 ORDER BY created_at"
+  ).all();
+  return json({ ok: true, keys: results.map((k) => ({ ...k, apps: parse(k.apps, []), can_delete: !!k.can_delete })) });
+}
+
+async function createKey(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const name = clean(body.name || "").slice(0, 60);
+  const apps = (Array.isArray(body.apps) ? body.apps : APPS).filter((a) => APPS.includes(a));
+  if (!name) return json({ ok: false, error: "Give the key a name, like the project it's for." }, 400);
+  if (!apps.length) return json({ ok: false, error: "Pick at least one app." }, 400);
+  const key = "ek_" + b64url(crypto.getRandomValues(new Uint8Array(24)));
+  await env.DB.prepare("INSERT INTO api_keys (name, apps, can_delete, key_hash, hint, created_at) VALUES (?,?,?,?,?,?)")
+    .bind(name, JSON.stringify(apps), body.can_delete === false ? 0 : 1, await sha256("key|" + key), key.slice(0, 7) + "…" + key.slice(-4), Date.now()).run();
+  // The key itself is shown once and never stored.
+  return json({ ok: true, key, name, apps });
+}
+
+async function revokeKey(id, env) {
+  await env.DB.prepare("UPDATE api_keys SET revoked = 1 WHERE id = ?").bind(id).run();
+  return json({ ok: true });
+}
+
+async function listIssues(url, env, who) {
   const status = url.searchParams.get("status") || "open";
-  const where = [], args = [];
-  if (app && APPS.includes(app)) { where.push("app = ?"); args.push(app); }
+  const f = appFilter(who, url.searchParams.get("app"));
+  const where = [f.sql], args = [...f.args];
   if (status !== "all") { where.push("status = ?"); args.push(status); } else where.push("status != 'merged'");
   const sql = `SELECT * FROM issues ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY last_seen DESC LIMIT 500`;
   const { results } = await env.DB.prepare(sql).bind(...args).all();
@@ -523,12 +576,12 @@ async function movePiece(pieceId, request, env, ctx) {
   return json({ ok: true, issue_id: target });
 }
 
-async function listReports(url, env) {
-  const app = url.searchParams.get("app");
+async function listReports(url, env, who) {
   const before = Number(url.searchParams.get("before")) || Date.now() + 1;
+  const since = Number(url.searchParams.get("since")) || 0;
   const q = clean(url.searchParams.get("q") || "");
-  const where = ["created_at < ?"], args = [before];
-  if (app && APPS.includes(app)) { where.push("app = ?"); args.push(app); }
+  const f = appFilter(who, url.searchParams.get("app"));
+  const where = ["created_at < ?", "created_at > ?", f.sql], args = [before, since, ...f.args];
   if (q) { where.push("message LIKE ?"); args.push(`%${q}%`); }
   const { results } = await env.DB.prepare(
     `SELECT id, app, version, kind, message, contact, platform, extra, created_at FROM reports WHERE ${where.join(" AND ")} ORDER BY created_at DESC LIMIT 100`
@@ -549,6 +602,40 @@ async function listReports(url, env) {
   return json({ ok: true, reports: results });
 }
 
+async function getReport(id, env) {
+  const r = await env.DB.prepare(
+    "SELECT id, app, version, kind, message, contact, platform, extra, created_at FROM reports WHERE id = ?"
+  ).bind(id).first();
+  if (!r) return json({ ok: false, error: "Not found" }, 404);
+  const { results } = await env.DB.prepare(
+    `SELECT p.id AS piece_id, p.issue_id, p.area, p.text, i.title, i.ai_title, i.title_locked, i.status FROM pieces p
+     LEFT JOIN issues i ON i.id = p.issue_id WHERE p.report_id = ?`
+  ).bind(id).all();
+  r.extra = r.extra && parse(r.extra, r.extra);
+  r.pieces = results.map((p) => ({ piece_id: p.piece_id, issue_id: p.issue_id, area: p.area, text: p.text, status: p.status,
+    issue_title: p.title_locked ? p.title : (p.ai_title || p.title) }));
+  return json({ ok: true, report: r });
+}
+
+// Deletes an issue for good: its pieces, and every report that was only about it.
+// Reports that also mention other problems stay, in their other issues.
+async function deleteIssue(id, env) {
+  const { results } = await env.DB.prepare(
+    `SELECT DISTINCT report_id FROM pieces WHERE issue_id = ?
+     AND report_id NOT IN (SELECT report_id FROM pieces WHERE issue_id != ?)`
+  ).bind(id, id).all();
+  const only = results.map((r) => r.report_id);
+  const stmts = [env.DB.prepare("DELETE FROM pieces WHERE issue_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM issues WHERE id = ?").bind(id),
+    env.DB.prepare("UPDATE issues SET merged_into = NULL WHERE merged_into = ?").bind(id)];
+  for (let i = 0; i < only.length; i += 90) {
+    const chunk = only.slice(i, i + 90);
+    stmts.push(env.DB.prepare(`DELETE FROM reports WHERE id IN (${chunk.map(() => "?").join(",")})`).bind(...chunk));
+  }
+  await env.DB.batch(stmts);
+  return json({ ok: true, deleted_reports: only.length });
+}
+
 async function deleteReport(id, env) {
   const { results } = await env.DB.prepare("SELECT DISTINCT issue_id FROM pieces WHERE report_id = ?").bind(id).all();
   await env.DB.prepare("DELETE FROM pieces WHERE report_id = ?").bind(id).run();
@@ -557,18 +644,28 @@ async function deleteReport(id, env) {
   return json({ ok: true });
 }
 
-async function stats(env) {
+async function stats(env, who) {
   const now = Date.now();
-  const row = await env.DB.prepare(
-    `SELECT
-      (SELECT COUNT(*) FROM reports) AS reports,
-      (SELECT COUNT(*) FROM reports WHERE created_at > ?) AS reports_week,
-      (SELECT COUNT(*) FROM issues WHERE status = 'open') AS open_issues,
-      (SELECT COUNT(*) FROM issues WHERE status = 'open' AND app = 'astra') AS astra_open,
-      (SELECT COUNT(*) FROM issues WHERE status = 'open' AND app = 'allura') AS allura_open,
-      (SELECT COUNT(*) FROM reports WHERE NOT EXISTS (SELECT 1 FROM pieces p WHERE p.report_id = reports.id)) AS unsorted`
-  ).bind(now - 7 * DAY).first();
-  return json({ ok: true, stats: row, areas: Object.fromEntries(APPS.map((a) => [a, [...AREAS[a].map(([n]) => n), OTHER]])) });
+  const f = appFilter(who);
+  const [{ results: totals }, { results: open }] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT COUNT(*) AS reports, SUM(created_at > ?) AS reports_week,
+        SUM(NOT EXISTS (SELECT 1 FROM pieces p WHERE p.report_id = reports.id)) AS unsorted FROM reports WHERE ${f.sql}`
+    ).bind(now - 7 * DAY, ...f.args),
+    env.DB.prepare(`SELECT app, COUNT(*) AS n FROM issues WHERE status = 'open' AND ${f.sql} GROUP BY app`).bind(...f.args),
+  ]);
+  const t = totals[0] || {};
+  const openBy = Object.fromEntries(who.apps.map((a) => [a, 0]));
+  for (const r of open) openBy[r.app] = r.n;
+  const st = {
+    reports: t.reports || 0, reports_week: t.reports_week || 0, unsorted: t.unsorted || 0,
+    open_issues: Object.values(openBy).reduce((a, b) => a + b, 0), open_by_app: openBy,
+    astra_open: openBy.astra || 0, allura_open: openBy.allura || 0,
+  };
+  return json({
+    ok: true, stats: st, apps: who.apps, app_names: APP_NAMES, admin: who.admin,
+    areas: Object.fromEntries(who.apps.map((a) => [a, [...AREAS[a].map(([n]) => n), OTHER]])),
+  });
 }
 
 async function exportAll(env) {
@@ -596,7 +693,7 @@ export default {
     try {
       await ensureSchema(env);
       if (path === "/" || path === "/health") {
-        return send(json({ ok: true, service: "essence-reports", send_reports_to: `${url.origin}/report`, apps: APPS }));
+        return send(json({ ok: true, service: "essence-reports", send_reports_to: `${url.origin}/report`, apps: APPS, api: `${url.origin}/v1/` }));
       }
       if (path === "/report") {
         if (method !== "POST") return send(json({ ok: false, error: "POST a report here." }, 405));
@@ -604,22 +701,55 @@ export default {
       }
       if (path === "/admin/login" && method === "POST") return send(await login(request, env));
 
-      if (path.startsWith("/admin/")) {
-        if (!(await authorized(request, env))) return send(json({ ok: false, error: "Please log in." }, 401));
+      // /v1/... is the same API for projects with a key.
+      const apiPath = path.startsWith("/v1/") ? "/admin/" + path.slice(4) : path;
+      if (apiPath.startsWith("/admin/")) {
+        const who = await whoIs(request, env);
+        if (!who) return send(json({ ok: false, error: "Please log in, or send a valid project key." }, 401));
+        const p = apiPath;
         let m;
-        if (path === "/admin/stats") return send(await stats(env));
-        if (path === "/admin/issues" && method === "GET") return send(await listIssues(url, env));
-        if ((m = path.match(/^\/admin\/issues\/(\d+)$/))) {
-          if (method === "GET") return send(await getIssue(Number(m[1]), env));
-          if (method === "PATCH") return send(await updateIssue(Number(m[1]), request, env));
+        // Anything about one issue, piece or report: check it belongs to an app this caller may see.
+        const owner = async (table, id) => {
+          const row = await env.DB.prepare(`SELECT app FROM ${table} WHERE id = ?`).bind(id).first();
+          return row && who.apps.includes(row.app);
+        };
+        const notFound = () => send(json({ ok: false, error: "Not found" }, 404));
+        const noDelete = () => send(json({ ok: false, error: "This key can't delete." }, 403));
+
+        if (p === "/admin/whoami") return send(json({ ok: true, name: who.name, apps: who.apps, admin: who.admin, can_delete: who.canDelete }));
+        if (p === "/admin/stats") return send(await stats(env, who));
+        if (p === "/admin/issues" && method === "GET") return send(await listIssues(url, env, who));
+        if ((m = p.match(/^\/admin\/issues\/(\d+)(\/resort|\/merge)?$/))) {
+          const id = Number(m[1]);
+          if (!(await owner("issues", id))) return notFound();
+          if (!m[2] && method === "GET") return send(await getIssue(id, env));
+          if (!m[2] && method === "PATCH") return send(await updateIssue(id, request, env));
+          if (!m[2] && method === "DELETE") return who.canDelete ? send(await deleteIssue(id, env)) : noDelete();
+          if (m[2] === "/resort" && method === "POST") return send(await resortIssue(id, env, ctx));
+          if (m[2] === "/merge" && method === "POST") {
+            const body = await request.clone().json().catch(() => ({}));
+            if (!(await owner("issues", Number(body.into)))) return notFound();
+            return send(await mergeIssue(id, request, env, ctx));
+          }
         }
-        if (path === "/admin/reports/sort-unsorted" && method === "POST") return send(await sortUnsorted(env, ctx));
-        if ((m = path.match(/^\/admin\/issues\/(\d+)\/resort$/)) && method === "POST") return send(await resortIssue(Number(m[1]), env, ctx));
-        if ((m = path.match(/^\/admin\/issues\/(\d+)\/merge$/)) && method === "POST") return send(await mergeIssue(Number(m[1]), request, env, ctx));
-        if ((m = path.match(/^\/admin\/pieces\/(\d+)\/move$/)) && method === "POST") return send(await movePiece(Number(m[1]), request, env, ctx));
-        if (path === "/admin/reports" && method === "GET") return send(await listReports(url, env));
-        if ((m = path.match(/^\/admin\/reports\/([\w-]+)$/)) && method === "DELETE") return send(await deleteReport(m[1], env));
-        if (path === "/admin/export") return send(await exportAll(env));
+        if ((m = p.match(/^\/admin\/pieces\/(\d+)\/move$/)) && method === "POST") {
+          if (!(await owner("pieces", Number(m[1])))) return notFound();
+          return send(await movePiece(Number(m[1]), request, env, ctx));
+        }
+        if (p === "/admin/reports" && method === "GET") return send(await listReports(url, env, who));
+        if ((m = p.match(/^\/admin\/reports\/(r_[\w-]+)$/))) {
+          if (!(await owner("reports", m[1]))) return notFound();
+          if (method === "GET") return send(await getReport(m[1], env));
+          if (method === "DELETE") return who.canDelete ? send(await deleteReport(m[1], env)) : noDelete();
+        }
+
+        // Reports page only.
+        if (!who.admin) return send(json({ ok: false, error: "Only the reports page can do that." }, 403));
+        if (p === "/admin/reports/sort-unsorted" && method === "POST") return send(await sortUnsorted(env, ctx));
+        if (p === "/admin/export") return send(await exportAll(env));
+        if (p === "/admin/keys" && method === "GET") return send(await listKeys(env));
+        if (p === "/admin/keys" && method === "POST") return send(await createKey(request, env));
+        if ((m = p.match(/^\/admin\/keys\/(\d+)$/)) && method === "DELETE") return send(await revokeKey(Number(m[1]), env));
       }
       return send(json({ ok: false, error: "Not found" }, 404));
     } catch (e) {
