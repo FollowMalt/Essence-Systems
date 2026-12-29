@@ -13,6 +13,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
     <p class="eyebrow reveal">For music you actually own</p>
     <h2 class="title reveal">Your own streaming app, iTunes and Walkman manager <em class="ax-em">in one.</em></h2>
     <p class="lede reveal">Import your MP3s, FLACs and CDs into one clean library. Astra fixes messy tags, finds album covers and lines your songs up with their official albums. Then play them on your computer, stream them to your phone or TV, and keep your Walkman or iPod synced on its own.</p>
+    <p class="reveal" style="margin-top:22px"><a class="btn btn--ghost" href="{{ '/try.html#astra' | relative_url }}">Try Astra in your browser <span class="arrow">→</span></a></p>
   </div>
 </section>
 
@@ -192,6 +193,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       {% elsif site.launcher_url != "" %}<a class="btn" href="{{ site.launcher_url }}">Get Astra with the Essence Launcher <span class="arrow">↓</span></a>
       <a class="btn btn--ghost" href="{{ '/download.html' | relative_url }}">How it works</a>
       {% else %}<a class="btn" href="{{ '/download.html' | relative_url }}">Coming to the Essence Launcher <span class="arrow">→</span></a>{% endif %}
+      <a class="btn btn--ghost" href="{{ '/try.html#astra' | relative_url }}">Try it in your browser</a>
     </div>
     {% if site.astra_download_url == "" and site.launcher_url != "" %}<p class="fine-print reveal">Free. Install the launcher, then click Install next to Astra. If Windows shows "Windows protected your PC", click More info, then Run anyway.</p>{% endif %}
     {% if site.astra_download_url != "" %}<p class="fine-print reveal">Free. Extract the zip and double-click <b>Install Astra.cmd</b>; it downloads Astra and checks it before installing. Astra keeps itself up to date.</p>{% endif %}
