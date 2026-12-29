@@ -1,5 +1,5 @@
 -- Essence reports database (Cloudflare D1, which is SQLite).
--- Run once: npx wrangler d1 execute essence-reports --remote --file=schema.sql
+-- The service creates these tables by itself on first use (see SCHEMA in src/index.js).
 
 CREATE TABLE IF NOT EXISTS reports (
   id TEXT PRIMARY KEY,

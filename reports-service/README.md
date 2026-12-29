@@ -11,31 +11,27 @@ issues, and powers the private page at `/reports/` on the website.
 
 It runs on Cloudflare Workers with a D1 database, both free for this size.
 
-## Set it up (about 10 minutes, once)
+## Set it up (from the Cloudflare dashboard, works on a phone)
 
-You need a free Cloudflare account (https://dash.cloudflare.com/sign-up) and Node.js.
-Open a terminal in this `reports-service` folder and run:
+1. In Cloudflare: **Workers & Pages → Create → Import a repository**, pick **Essence-Systems**.
+2. Name it **essence-reports** (must match `name` in `wrangler.toml`). Under build settings set
+   **Root directory** to `reports-service` and leave the deploy command as `npx wrangler deploy`. Deploy.
+   The database is created by itself on the first deploy, and the tables on the first request.
+3. Open the new Worker → **Settings → Variables and Secrets → Add** → type **Secret**,
+   name `ADMIN_PASSWORD`, value = the password you want for the reports page.
+4. Copy the Worker's address (like `https://essence-reports.yourname.workers.dev`) and paste it
+   into `reports_api_url` in the website's `_config.yml` (no slash at the end), then push.
+
+Every later push to `main` that changes `reports-service/` redeploys it.
+
+### Or from a terminal
 
 ```bat
 npm install
 npx wrangler login
-npx wrangler d1 create essence-reports
-```
-
-The last command prints a `database_id`. Paste it into `wrangler.toml` where it says
-`PASTE-DATABASE-ID-HERE`. Then:
-
-```bat
-npx wrangler d1 execute essence-reports --remote --file=schema.sql
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler deploy
 ```
-
-`secret put` asks you to type the password for the reports page.
-`deploy` prints the service's address, like `https://essence-reports.yourname.workers.dev`.
-
-Last step: paste that address into `reports_api_url` in the website's `_config.yml`
-(no slash at the end) and push. The reports page and `/api/reports.json` switch on by themselves.
 
 ### Optional: get pinged on new reports
 

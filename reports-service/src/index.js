@@ -12,6 +12,25 @@ const STATUSES = ["open", "fixed", "ignored"];
 const MAX_MESSAGE = 5000;
 const DAY = 86400000;
 
+// Tables are created on first use, so no setup step is needed (same as schema.sql).
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS reports ( id TEXT PRIMARY KEY, app TEXT NOT NULL, version TEXT, kind TEXT NOT NULL DEFAULT 'bug', message TEXT NOT NULL, contact TEXT, platform TEXT, extra TEXT, ip_hash TEXT, created_at INTEGER NOT NULL )`,
+  `CREATE INDEX IF NOT EXISTS reports_app_time ON reports (app, created_at)`,
+  `CREATE INDEX IF NOT EXISTS reports_ip_time ON reports (ip_hash, created_at)`,
+  `CREATE TABLE IF NOT EXISTS issues ( id INTEGER PRIMARY KEY AUTOINCREMENT, app TEXT NOT NULL, area TEXT NOT NULL, title TEXT NOT NULL, title_locked INTEGER NOT NULL DEFAULT 0, ai_title TEXT, ai_summary TEXT, ai_count INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'open', merged_into INTEGER, count INTEGER NOT NULL DEFAULT 0, kinds TEXT NOT NULL DEFAULT '{}', profile TEXT NOT NULL DEFAULT '{}', versions TEXT NOT NULL DEFAULT '[]', details TEXT NOT NULL DEFAULT '[]', first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL )`,
+  `CREATE INDEX IF NOT EXISTS issues_app_status ON issues (app, status, last_seen)`,
+  `CREATE TABLE IF NOT EXISTS pieces ( id INTEGER PRIMARY KEY AUTOINCREMENT, report_id TEXT NOT NULL, issue_id INTEGER NOT NULL, app TEXT NOT NULL, area TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL )`,
+  `CREATE INDEX IF NOT EXISTS pieces_issue ON pieces (issue_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS pieces_report ON pieces (report_id)`,
+  `CREATE TABLE IF NOT EXISTS login_failures ( ip_hash TEXT NOT NULL, at INTEGER NOT NULL )`,
+  `CREATE INDEX IF NOT EXISTS login_failures_ip ON login_failures (ip_hash, at)`,
+];
+let schemaReady = null;
+function ensureSchema(env) {
+  if (!schemaReady) schemaReady = env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => { schemaReady = null; throw e; });
+  return schemaReady;
+}
+
 // ---------- small helpers ----------
 
 const json = (data, status = 200, headers = {}) =>
@@ -427,6 +446,7 @@ export default {
     if (method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
     try {
+      await ensureSchema(env);
       if (path === "/" || path === "/health") {
         return send(json({ ok: true, service: "essence-reports", send_reports_to: `${url.origin}/report`, apps: APPS }));
       }

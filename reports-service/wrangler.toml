@@ -6,8 +6,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "essence-reports"
-# Paste the database_id that "npx wrangler d1 create essence-reports" prints:
-database_id = "PASTE-DATABASE-ID-HERE"
+# No database_id needed: Cloudflare creates the database on the first deploy.
 
 # Free AI summaries from Cloudflare Workers AI. Delete these two lines to turn them off.
 [ai]
