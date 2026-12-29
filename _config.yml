@@ -33,4 +33,4 @@ astra_version: "1.2.4"
 # Feedback reports from Astra and Allura. Paste the reports service address here after
 # deploying it (see reports-service/README.md), e.g. https://essence-reports.yourname.workers.dev (no slash at the end)
 # Apps read it from /api/reports.json, and the private page /reports/ uses it.
-reports_api_url: ""
+reports_api_url: "https://essence-reports.jonbullock2017.workers.dev"
