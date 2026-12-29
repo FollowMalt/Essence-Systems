@@ -22,7 +22,7 @@
 .rp-brand__tag { font: italic 500 18px/1 var(--font-display); background: linear-gradient(90deg, var(--gold-lit), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .rp-login, .rp-session { display: flex; gap: 8px; align-items: center; }
 .rp-login[hidden], .rp-session[hidden] { display: none; }
-.rp-login input, .rp select, .rp input[type="search"], .rp textarea {
+.rp-login input, .rp select, .rp input[type="search"], .rp textarea, .rp-keyform input#k-name {
   font: inherit; color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid var(--glass-line);
   border-radius: 12px; padding: 9px 14px; outline: none; transition: border-color var(--fast), box-shadow var(--fast);
 }
@@ -169,3 +169,19 @@
 @media (prefers-reduced-motion: reduce) {
   .rp-card, .rp-drawer__panel, .rp-drawer__scrim, .rp-btn { transition: none; }
 }
+
+/* Essence Launcher: the signature gold and turquoise */
+.rp-stat.launcher b { background: linear-gradient(90deg, var(--gold-lit), var(--turquoise)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rp-seg button.launcher.is-on { background: rgba(224, 193, 139, .22); }
+.rp-app--launcher .rp-app__name { background: linear-gradient(90deg, var(--gold-lit), var(--turquoise)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rp-app--launcher .rp-app__name span { -webkit-text-fill-color: var(--text-muted); }
+.rp-app--launcher .rp-card { border-top: 2px solid rgba(224, 193, 139, .6); }
+.rp-eyebrow--launcher { color: var(--gold-lit); }
+.rp-report--launcher { border-left: 3px solid var(--gold-lit); }
+
+/* project keys */
+.rp-keyform label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-muted); margin-bottom: 10px; }
+.rp-keyform input:not([type]) { width: 100%; }
+.rp-check { flex-direction: row !important; align-items: center; gap: 8px !important; color: var(--text) !important; margin-right: 14px; }
+.rp-newkey { margin: 18px 0; padding: 16px; border-radius: 16px; background: rgba(72, 215, 208, .08); border: 1px solid rgba(72, 215, 208, .35); }
+.rp-newkey code { display: block; word-break: break-all; font-size: 14px; padding: 10px 12px; margin: 8px 0; background: rgba(0, 0, 0, .3); border-radius: 10px; }

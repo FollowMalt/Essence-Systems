@@ -9,7 +9,7 @@ permalink: /api/reports.json
   "method": "POST",
   "content_type": "application/json",
   "fields": {
-    "app": "astra or allura (required)",
+    "app": "astra, allura or launcher (required)",
     "message": "what the person wrote, up to 5000 characters (required)",
     "type": "bug, idea, question or other (optional, default bug)",
     "version": "app version, e.g. 1.2.4 (optional)",

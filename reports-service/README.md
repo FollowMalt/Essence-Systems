@@ -49,7 +49,7 @@ Paste a Discord channel webhook URL, or an ntfy.sh topic URL (for phone notifica
 { "app": "astra", "message": "The shuffle button is broken", "type": "bug", "version": "1.2.4", "platform": "Windows 11" }
 ```
 
-`app` and `message` are required. Full details for the apps are in `/api/reports.json` on the site.
+`app` is `astra`, `allura` or `launcher`. `app` and `message` are required. Full details for the apps are in `/api/reports.json` on the site.
 
 ## Change how reports are sorted
 
@@ -59,3 +59,20 @@ Paste a Discord channel webhook URL, or an ntfy.sh topic URL (for phone notifica
 - Try it on your computer: `npm run setup-local`, put `ADMIN_PASSWORD=anything` in a file named `.dev.vars`, then `npm run dev`, and open the site's `/reports/?api=http://localhost:8787`.
 
 Changes go live with `npx wrangler deploy`.
+
+## Project keys and the /v1 API
+
+Other projects (like the Astra and Allura Claude projects) read reports with a project key
+instead of the password. Make one on the reports page under **Project keys**: it is shown once,
+only its hash is stored, and it only sees the apps you tick. Send it as `X-Essence-Key: ek_...`
+or `Authorization: Bearer ek_...`.
+
+Every reports-page call also works at `/v1/...` with a key: `whoami`, `stats`, `issues`,
+`issues/<id>` (GET, PATCH, DELETE), `issues/<id>/merge`, `issues/<id>/resort`, `reports`,
+`reports/<id>` (GET, DELETE), `pieces/<id>/move`. Making keys, exporting everything and
+sorting unsorted reports stay with the reports page.
+
+## Test reports
+
+Add `"test": true` to a report to check it without saving it. The answer shows how it would
+be split and sorted, and how long `extra` is.
