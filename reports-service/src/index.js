@@ -25,10 +25,12 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS login_failures ( ip_hash TEXT NOT NULL, at INTEGER NOT NULL )`,
   `CREATE INDEX IF NOT EXISTS login_failures_ip ON login_failures (ip_hash, at)`,
 ];
-let schemaReady = null;
+const schemaReady = new WeakMap();
 function ensureSchema(env) {
-  if (!schemaReady) schemaReady = env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => { schemaReady = null; throw e; });
-  return schemaReady;
+  if (!schemaReady.has(env.DB)) {
+    schemaReady.set(env.DB, env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))).catch((e) => { schemaReady.delete(env.DB); throw e; }));
+  }
+  return schemaReady.get(env.DB);
 }
 
 // ---------- small helpers ----------
@@ -101,18 +103,9 @@ function issueOut(row, withProfile = false) {
 // ---------- issue upkeep ----------
 
 // Works out an issue's count, title, versions and extra details again from its pieces.
-async function rebuildIssue(env, id) {
-  const issue = await env.DB.prepare("SELECT * FROM issues WHERE id = ?").bind(id).first();
-  if (!issue) return null;
-  const { results: pieces } = await env.DB.prepare(
-    `SELECT p.id, p.text, p.report_id, p.created_at, r.version, r.kind FROM pieces p
-     LEFT JOIN reports r ON r.id = p.report_id WHERE p.issue_id = ? ORDER BY p.created_at, p.id`
-  ).bind(id).all();
-
-  if (!pieces.length) {
-    await env.DB.prepare("DELETE FROM issues WHERE id = ?").bind(id).run();
-    return null;
-  }
+// Works out an issue's count, title, versions and extra details from its pieces
+// (oldest first; each piece has text, report_id, created_at, version, kind, id).
+function summarizePieces(pieces, fallbackTitle) {
   let profile = {};
   const details = [];
   const kinds = {};
@@ -127,19 +120,40 @@ async function rebuildIssue(env, id) {
     if (!reports.has(p.report_id)) kinds[p.kind || "bug"] = (kinds[p.kind || "bug"] || 0) + 1;
     reports.add(p.report_id);
   });
-  const title = pickTitle(pieces.slice(-60).map((p) => p.text)) || issue.title;
+  const title = pickTitle(pieces.slice(-60).map((p) => p.text)) || fallbackTitle;
   // A detail that became the title is not "extra" any more.
   const same = (a) => tidy(a).toLowerCase() === title.toLowerCase();
   for (let i = details.length - 1; i >= 0; i--) if (same(details[i].text)) details.splice(i, 1);
-  const versions = sortVersions(pieces.map((p) => p.version));
-  await env.DB.prepare(
+  return {
+    title, count: reports.size, kinds, profile, versions: sortVersions(pieces.map((p) => p.version)),
+    details: details.slice(-80), first_seen: pieces[0].created_at, last_seen: pieces[pieces.length - 1].created_at,
+  };
+}
+
+function issueUpdate(env, id, sum) {
+  return env.DB.prepare(
     `UPDATE issues SET title = ?, count = ?, kinds = ?, profile = ?, versions = ?, details = ?,
      first_seen = ?, last_seen = ? WHERE id = ?`
   ).bind(
-    title, reports.size, JSON.stringify(kinds), JSON.stringify(profile), JSON.stringify(versions),
-    JSON.stringify(details.slice(-80)), pieces[0].created_at, pieces[pieces.length - 1].created_at, id
-  ).run();
-  return { ...issue, title, count: reports.size, profile: JSON.stringify(profile), details: JSON.stringify(details) };
+    sum.title, sum.count, JSON.stringify(sum.kinds), JSON.stringify(sum.profile), JSON.stringify(sum.versions),
+    JSON.stringify(sum.details), sum.first_seen, sum.last_seen, id
+  );
+}
+
+async function rebuildIssue(env, id) {
+  const issue = await env.DB.prepare("SELECT * FROM issues WHERE id = ?").bind(id).first();
+  if (!issue) return null;
+  const { results: pieces } = await env.DB.prepare(
+    `SELECT p.id, p.text, p.report_id, p.created_at, r.version, r.kind FROM pieces p
+     LEFT JOIN reports r ON r.id = p.report_id WHERE p.issue_id = ? ORDER BY p.created_at, p.id`
+  ).bind(id).all();
+  if (!pieces.length) {
+    await env.DB.prepare("DELETE FROM issues WHERE id = ?").bind(id).run();
+    return null;
+  }
+  const sum = summarizePieces(pieces, issue.title);
+  await issueUpdate(env, id, sum).run();
+  return sum;
 }
 
 // AI summary: written when an issue is new and again as it grows (2, 3, 5, 10, 20, 50... reports).
@@ -237,32 +251,124 @@ async function sortIntoIssues(env, report, issues, reopenFixed) {
   return { touched, created, pieces };
 }
 
-// Sorts every report in an issue again from scratch, oldest first. Fixes issues
-// that got mixed up before the sorting improved.
+// Sorts some reports again from scratch, oldest first, with the current rules.
+// Everything is worked out in memory first, then written in ONE batch, so it
+// either all happens or none of it does (and it stays within D1's query limits).
+// Reads: 3 queries. Writes: 1 batch.
+async function resortReports(env, app, reportIds) {
+  const ids = new Set(reportIds);
+  if (!ids.size) return { reports: 0, issues: [] };
+  const [{ results: issueRows }, { results: allPieces }, { results: reportRows }] = await env.DB.batch([
+    env.DB.prepare("SELECT id, app, area, title, status FROM issues WHERE app = ? AND status != 'merged'").bind(app),
+    env.DB.prepare(
+      `SELECT p.id, p.issue_id, p.report_id, p.text, p.area, p.created_at, r.version, r.kind FROM pieces p
+       JOIN reports r ON r.id = p.report_id WHERE p.app = ? ORDER BY p.created_at, p.id`
+    ).bind(app),
+    env.DB.prepare("SELECT id, app, message, version, kind, created_at FROM reports WHERE app = ? ORDER BY created_at").bind(app),
+  ]);
+  const reports = reportRows.filter((r) => ids.has(r.id));
+  if (!reports.length) return { reports: 0, issues: [] };
+
+  // What the issues look like without the reports being re-sorted.
+  const kept = allPieces.filter((p) => !ids.has(p.report_id));
+  const piecesByIssue = new Map(issueRows.map((i) => [i.id, []]));
+  for (const p of kept) if (piecesByIssue.has(p.issue_id)) piecesByIssue.get(p.issue_id).push(p);
+  const oldIssues = new Set(allPieces.filter((p) => ids.has(p.report_id)).map((p) => p.issue_id));
+
+  const issues = issueRows.map((i) => {
+    const ps = piecesByIssue.get(i.id);
+    const profile = ps.reduce((prof, p) => addToProfile(prof, tokens(p.text)), {});
+    return { id: i.id, app, area: i.area, title: i.title, status: i.status, count: new Set(ps.map((p) => p.report_id)).size, profile };
+  }).filter((i) => i.count > 0);
+
+  // Sort in memory. New issues and pieces get ids after the highest ones in use.
+  let nextIssue = Math.max(0, ...issueRows.map((i) => i.id)) + 1;
+  const maxPiece = await env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS n FROM pieces").first();
+  const maxIssue = await env.DB.prepare("SELECT COALESCE(MAX(id), 0) AS n FROM issues").first();
+  nextIssue = Math.max(nextIssue, maxIssue.n + 1);
+  let nextPiece = maxPiece.n + 1;
+  const newIssues = [];
+  const newPieces = [];
+  for (const r of reports) {
+    for (const text of splitReport(app, r.message)) {
+      const area = classify(app, text);
+      const words = tokens(text);
+      const hit = bestIssue(app, area, words, issues);
+      let issue;
+      if (hit) {
+        issue = hit.issue;
+        issue.profile = addToProfile(issue.profile, words);
+        issue.count++;
+      } else {
+        issue = { id: nextIssue++, app, area, title: tidy(text), status: "open", count: 1, profile: addToProfile({}, words), created: r.created_at };
+        issues.push(issue);
+        newIssues.push(issue);
+        piecesByIssue.set(issue.id, []);
+      }
+      const piece = { id: nextPiece++, issue_id: issue.id, report_id: r.id, text, area, created_at: r.created_at, version: r.version, kind: r.kind };
+      newPieces.push(piece);
+      piecesByIssue.get(issue.id).push(piece);
+    }
+  }
+
+  // Write it all at once.
+  // Also clear out issues left with no reports at all (e.g. by an interrupted re-sort).
+  const empty = issueRows.filter((i) => !piecesByIssue.get(i.id).length).map((i) => i.id);
+  const touched = new Set([...oldIssues, ...empty, ...newPieces.map((p) => p.issue_id)]);
+  const stmts = [];
+  const idList = [...ids];
+  for (let i = 0; i < idList.length; i += 90) {
+    const chunk = idList.slice(i, i + 90);
+    stmts.push(env.DB.prepare(`DELETE FROM pieces WHERE report_id IN (${chunk.map(() => "?").join(",")})`).bind(...chunk));
+  }
+  for (const i of newIssues) {
+    stmts.push(env.DB.prepare("INSERT INTO issues (id, app, area, title, first_seen, last_seen) VALUES (?,?,?,?,?,?)")
+      .bind(i.id, app, i.area, i.title, i.created, i.created));
+  }
+  for (const p of newPieces) {
+    stmts.push(env.DB.prepare("INSERT INTO pieces (id, report_id, issue_id, app, area, text, created_at) VALUES (?,?,?,?,?,?,?)")
+      .bind(p.id, p.report_id, p.issue_id, app, p.area, p.text, p.created_at));
+  }
+  const left = [];
+  for (const id of touched) {
+    const ps = (piecesByIssue.get(id) || []).slice().sort((a, b) => a.created_at - b.created_at || a.id - b.id);
+    if (!ps.length) { stmts.push(env.DB.prepare("DELETE FROM issues WHERE id = ?").bind(id)); continue; }
+    const row = issueRows.find((i) => i.id === id) || newIssues.find((i) => i.id === id);
+    stmts.push(issueUpdate(env, id, summarizePieces(ps, row.title)));
+    left.push(id);
+  }
+  await env.DB.batch(stmts);
+  return { reports: reports.length, issues: left };
+}
+
 async function resortIssue(id, env, ctx) {
   const issue = await env.DB.prepare("SELECT app FROM issues WHERE id = ?").bind(id).first();
   if (!issue) return json({ ok: false, error: "Not found" }, 404);
-  const { results: reports } = await env.DB.prepare(
-    `SELECT id, app, message, created_at FROM reports WHERE id IN (SELECT DISTINCT report_id FROM pieces WHERE issue_id = ?)
-     ORDER BY created_at`
-  ).bind(id).all();
-  const before = new Set();
-  for (const r of reports) {
-    const { results } = await env.DB.prepare("SELECT DISTINCT issue_id FROM pieces WHERE report_id = ?").bind(r.id).all();
-    results.forEach((x) => before.add(x.issue_id));
-    await env.DB.prepare("DELETE FROM pieces WHERE report_id = ?").bind(r.id).run();
+  const { results } = await env.DB.prepare("SELECT DISTINCT report_id FROM pieces WHERE issue_id = ?").bind(id).all();
+  const out = await resortReports(env, issue.app, results.map((r) => r.report_id));
+  ctx.waitUntil(summarizeSome(env, out.issues));
+  return json({ ok: true, ...out });
+}
+
+// Reports that are in no issue at all (for example after an interrupted re-sort) get sorted again.
+async function sortUnsorted(env, ctx) {
+  const { results } = await env.DB.prepare(
+    "SELECT id, app FROM reports WHERE NOT EXISTS (SELECT 1 FROM pieces p WHERE p.report_id = reports.id)"
+  ).all();
+  const issues = [];
+  let count = 0;
+  for (const app of APPS) {
+    const out = await resortReports(env, app, results.filter((r) => r.app === app).map((r) => r.id));
+    count += out.reports;
+    issues.push(...out.issues);
   }
-  // Take the old pieces out of every issue first, so they can't pull the reports back in.
-  for (const issueId of before) await rebuildIssue(env, issueId);
-  const issues = await openIssues(env, issue.app, Date.now());
-  const after = new Set();
-  for (const r of reports) {
-    const { touched } = await sortIntoIssues(env, r, issues, false);
-    touched.forEach((x) => after.add(x));
-  }
-  for (const issueId of after) await rebuildIssue(env, issueId);
-  ctx.waitUntil((async () => { for (const issueId of after) await aiSummarize(env, issueId); })());
-  return json({ ok: true, reports: reports.length, issues: [...after] });
+  ctx.waitUntil(summarizeSome(env, issues));
+  return json({ ok: true, reports: count, issues });
+}
+
+// AI summaries take a few queries each, so only do a handful per request.
+async function summarizeSome(env, ids) {
+  for (const id of ids.slice(0, 5)) await aiSummarize(env, id);
 }
 
 // ---------- receiving a report ----------
@@ -459,7 +565,8 @@ async function stats(env) {
       (SELECT COUNT(*) FROM reports WHERE created_at > ?) AS reports_week,
       (SELECT COUNT(*) FROM issues WHERE status = 'open') AS open_issues,
       (SELECT COUNT(*) FROM issues WHERE status = 'open' AND app = 'astra') AS astra_open,
-      (SELECT COUNT(*) FROM issues WHERE status = 'open' AND app = 'allura') AS allura_open`
+      (SELECT COUNT(*) FROM issues WHERE status = 'open' AND app = 'allura') AS allura_open,
+      (SELECT COUNT(*) FROM reports WHERE NOT EXISTS (SELECT 1 FROM pieces p WHERE p.report_id = reports.id)) AS unsorted`
   ).bind(now - 7 * DAY).first();
   return json({ ok: true, stats: row, areas: Object.fromEntries(APPS.map((a) => [a, [...AREAS[a].map(([n]) => n), OTHER]])) });
 }
@@ -506,6 +613,7 @@ export default {
           if (method === "GET") return send(await getIssue(Number(m[1]), env));
           if (method === "PATCH") return send(await updateIssue(Number(m[1]), request, env));
         }
+        if (path === "/admin/reports/sort-unsorted" && method === "POST") return send(await sortUnsorted(env, ctx));
         if ((m = path.match(/^\/admin\/issues\/(\d+)\/resort$/)) && method === "POST") return send(await resortIssue(Number(m[1]), env, ctx));
         if ((m = path.match(/^\/admin\/issues\/(\d+)\/merge$/)) && method === "POST") return send(await mergeIssue(Number(m[1]), request, env, ctx));
         if ((m = path.match(/^\/admin\/pieces\/(\d+)\/move$/)) && method === "POST") return send(await movePiece(Number(m[1]), request, env, ctx));

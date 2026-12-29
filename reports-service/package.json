@@ -6,7 +6,7 @@
     "dev": "wrangler dev --local",
     "setup-local": "wrangler d1 execute essence-reports --local --file=schema.sql",
     "deploy": "wrangler deploy",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --no-warnings --test test/*.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.45.0"
