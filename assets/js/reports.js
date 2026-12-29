@@ -124,6 +124,17 @@
       $("#stats").innerHTML =
         stat(s.open_issues, "open issues") + stat(s.astra_open, "Astra", "astra") + stat(s.allura_open, "Allura", "allura") +
         stat(s.reports_week, "reports this week") + stat(s.reports, "reports in total");
+      var warn = $("#unsorted");
+      if (warn) warn.remove();
+      if (s.unsorted > 0) {
+        $("#stats").insertAdjacentHTML("afterend",
+          '<div class="rp-warn" id="unsorted"><span>' + s.unsorted + (s.unsorted === 1 ? " report isn't" : " reports aren't") +
+          ' in any issue yet.</span><button class="rp-btn rp-btn--small rp-btn--gold" type="button">Sort them</button></div>');
+        $("#unsorted button").addEventListener("click", function (e) {
+          e.target.disabled = true; e.target.textContent = "Sorting…";
+          api("/admin/reports/sort-unsorted", { method: "POST" }).then(function () { return afterChange(); }).catch(noop);
+        });
+      }
     });
   }
   function stat(n, label, cls) { return '<div class="rp-stat ' + (cls || "") + '"><b>' + (n || 0) + "</b><span>" + label + "</span></div>"; }

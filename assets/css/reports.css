@@ -60,6 +60,8 @@
 .rp-stat.allura b { background: linear-gradient(90deg, var(--allura), var(--allura-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .rp-stat::after { content: ""; position: absolute; inset: auto -20% -60% auto; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, rgba(224, 193, 139, .12), transparent 70%); }
 
+.rp-warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: -12px 0 24px; padding: 12px 16px; border-radius: 14px; background: rgba(255, 154, 92, .1); border: 1px solid rgba(255, 154, 92, .35); }
+
 /* tabs and filters */
 .rp-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
 .rp-tabs, .rp-seg { display: inline-flex; background: rgba(255, 255, 255, .05); border: 1px solid var(--glass-line); border-radius: 999px; padding: 4px; }
