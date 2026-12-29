@@ -192,6 +192,79 @@ async function notify(env, text) {
   }
 }
 
+// ---------- sorting a report into issues ----------
+
+async function openIssues(env, app, now) {
+  const { results } = await env.DB.prepare(
+    "SELECT id, app, area, status, count, profile FROM issues WHERE app = ? AND status != 'merged' AND last_seen > ?"
+  ).bind(app, now - 365 * DAY).all();
+  return results.map((i) => ({ ...i, profile: parse(i.profile, {}) }));
+}
+
+// Splits a report and files each piece under the issue it matches (or a new one).
+// `issues` is updated in place, so several reports can be sorted one after another.
+async function sortIntoIssues(env, report, issues, reopenFixed) {
+  const { id, app, message, created_at: at } = report;
+  const touched = new Set();
+  const created = [];
+  const pieces = splitReport(app, message);
+  for (const text of pieces) {
+    const area = classify(app, text);
+    const words = tokens(text);
+    const hit = bestIssue(app, area, words, issues);
+    let issueId;
+    if (hit) {
+      issueId = hit.issue.id;
+      hit.issue.profile = addToProfile(hit.issue.profile, words);
+      hit.issue.count++;
+      if (reopenFixed && hit.issue.status === "fixed") {
+        // Someone still has the problem after it was marked fixed: open it again.
+        await env.DB.prepare("UPDATE issues SET status = 'open' WHERE id = ?").bind(issueId).run();
+        hit.issue.status = "open";
+      }
+    } else {
+      const res = await env.DB.prepare(
+        "INSERT INTO issues (app, area, title, first_seen, last_seen) VALUES (?,?,?,?,?)"
+      ).bind(app, area, tidy(text), at, at).run();
+      issueId = res.meta.last_row_id;
+      issues.push({ id: issueId, app, area, status: "open", count: 1, profile: addToProfile({}, words) });
+      created.push(issueId);
+    }
+    await env.DB.prepare("INSERT INTO pieces (report_id, issue_id, app, area, text, created_at) VALUES (?,?,?,?,?,?)")
+      .bind(id, issueId, app, area, text, at).run();
+    touched.add(issueId);
+  }
+  return { touched, created, pieces };
+}
+
+// Sorts every report in an issue again from scratch, oldest first. Fixes issues
+// that got mixed up before the sorting improved.
+async function resortIssue(id, env, ctx) {
+  const issue = await env.DB.prepare("SELECT app FROM issues WHERE id = ?").bind(id).first();
+  if (!issue) return json({ ok: false, error: "Not found" }, 404);
+  const { results: reports } = await env.DB.prepare(
+    `SELECT id, app, message, created_at FROM reports WHERE id IN (SELECT DISTINCT report_id FROM pieces WHERE issue_id = ?)
+     ORDER BY created_at`
+  ).bind(id).all();
+  const before = new Set();
+  for (const r of reports) {
+    const { results } = await env.DB.prepare("SELECT DISTINCT issue_id FROM pieces WHERE report_id = ?").bind(r.id).all();
+    results.forEach((x) => before.add(x.issue_id));
+    await env.DB.prepare("DELETE FROM pieces WHERE report_id = ?").bind(r.id).run();
+  }
+  // Take the old pieces out of every issue first, so they can't pull the reports back in.
+  for (const issueId of before) await rebuildIssue(env, issueId);
+  const issues = await openIssues(env, issue.app, Date.now());
+  const after = new Set();
+  for (const r of reports) {
+    const { touched } = await sortIntoIssues(env, r, issues, false);
+    touched.forEach((x) => after.add(x));
+  }
+  for (const issueId of after) await rebuildIssue(env, issueId);
+  ctx.waitUntil((async () => { for (const issueId of after) await aiSummarize(env, issueId); })());
+  return json({ ok: true, reports: reports.length, issues: [...after] });
+}
+
 // ---------- receiving a report ----------
 
 async function receiveReport(request, env, ctx) {
@@ -230,40 +303,8 @@ async function receiveReport(request, env, ctx) {
     "INSERT INTO reports (id, app, version, kind, message, contact, platform, extra, ip_hash, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)"
   ).bind(id, app, version, kind, message, contact, platform, extra, ip, now).run();
 
-  const { results: open } = await env.DB.prepare(
-    "SELECT id, app, area, status, count, profile FROM issues WHERE app = ? AND status != 'merged' AND last_seen > ?"
-  ).bind(app, now - 365 * DAY).all();
-  const issues = open.map((i) => ({ ...i, profile: parse(i.profile, {}) }));
-
-  const touched = new Set();
-  const created = [];
-  const pieces = splitReport(app, message);
-  for (const text of pieces) {
-    const area = classify(app, text);
-    const words = tokens(text);
-    const hit = bestIssue(app, area, words, issues);
-    let issueId;
-    if (hit) {
-      issueId = hit.issue.id;
-      hit.issue.profile = addToProfile(hit.issue.profile, words);
-      hit.issue.count++;
-      if (hit.issue.status === "fixed") {
-        // Someone still has the problem after it was marked fixed: open it again.
-        await env.DB.prepare("UPDATE issues SET status = 'open' WHERE id = ?").bind(issueId).run();
-        hit.issue.status = "open";
-      }
-    } else {
-      const res = await env.DB.prepare(
-        "INSERT INTO issues (app, area, title, first_seen, last_seen) VALUES (?,?,?,?,?)"
-      ).bind(app, area, tidy(text), now, now).run();
-      issueId = res.meta.last_row_id;
-      issues.push({ id: issueId, app, area, status: "open", count: 1, profile: addToProfile({}, words) });
-      created.push(issueId);
-    }
-    await env.DB.prepare("INSERT INTO pieces (report_id, issue_id, app, area, text, created_at) VALUES (?,?,?,?,?,?)")
-      .bind(id, issueId, app, area, text, now).run();
-    touched.add(issueId);
-  }
+  const issues = await openIssues(env, app, now);
+  const { touched, created, pieces } = await sortIntoIssues(env, { id, app, message, created_at: now }, issues, true);
   for (const issueId of touched) await rebuildIssue(env, issueId);
 
   ctx.waitUntil((async () => {
@@ -465,6 +506,7 @@ export default {
           if (method === "GET") return send(await getIssue(Number(m[1]), env));
           if (method === "PATCH") return send(await updateIssue(Number(m[1]), request, env));
         }
+        if ((m = path.match(/^\/admin\/issues\/(\d+)\/resort$/)) && method === "POST") return send(await resortIssue(Number(m[1]), env, ctx));
         if ((m = path.match(/^\/admin\/issues\/(\d+)\/merge$/)) && method === "POST") return send(await mergeIssue(Number(m[1]), request, env, ctx));
         if ((m = path.match(/^\/admin\/pieces\/(\d+)\/move$/)) && method === "POST") return send(await movePiece(Number(m[1]), request, env, ctx));
         if (path === "/admin/reports" && method === "GET") return send(await listReports(url, env));

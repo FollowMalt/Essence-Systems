@@ -103,6 +103,11 @@ function splitList(app, sentence) {
   return out;
 }
 
+// A wish is its own thing, even when no area knows its words ("a sleep timer would be nice").
+const WISH = /\b(?:would be (?:nice|cool|great|good|awesome)|would (?:like|love)|(?:can|could|will) (?:you|we|i|u) (?:please |pls |plz )?(?:add|get|have)|(?:please|pls|plz) add|(?:i|we) wish|i['’]?d (?:like|love)|should (?:add|have)|add an?)\b/i;
+// A new line that only carries on about the problem before it ("It only happens at night").
+const CARRIES_ON = /^(?:(?:and|but|also|plus|so)\s+)*(?:it|its|it['’]s|this|that|only|happens|same|when|then|sometimes)\b/i;
+
 export function splitReport(app, message) {
   const text = String(message || "").replace(/\r/g, "").trim();
   if (!text) return [];
@@ -123,12 +128,15 @@ export function splitReport(app, message) {
   } else {
     // Prose: split into sentences, break up lists inside a sentence, then join
     // neighbouring sentences that are about the same area.
-    const raw = sentences(text).flatMap((s) => splitList(app, s));
+    // A new line starts a new problem unless it carries on, and a wish is always its own piece.
+    const raw = lines.flatMap((line) =>
+      sentences(line).flatMap((s) => splitList(app, s)).map((s, i) => ({ s, newLine: i === 0 })));
     pieces = [];
     let lastArea = null;
-    for (const s of raw) {
+    for (const { s, newLine } of raw) {
       const area = classify(app, s);
-      if (pieces.length && (area === OTHER || area === lastArea)) {
+      const separate = (area === OTHER && WISH.test(s)) || (newLine && !CARRIES_ON.test(s));
+      if (pieces.length && !separate && (area === OTHER || area === lastArea)) {
         pieces[pieces.length - 1] += (/[.!?]$/.test(pieces[pieces.length - 1]) ? " " : ". ") + s;
       } else {
         pieces.push(s);
