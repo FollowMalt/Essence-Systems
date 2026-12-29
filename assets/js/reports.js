@@ -228,6 +228,7 @@
       }).join("") + "</ul></div>" : "") +
       '<div class="rp-block rp-tools"><label>Area <select id="d-area">' + areas + "</select></label>" +
       '<label>Same problem as <select id="d-merge">' + issueOptions(i.app, i.id, "Merge into…") + "</select></label></div>" +
+      '<div class="rp-row"><button class="rp-btn rp-btn--small rp-btn--quiet" type="button" id="d-resort" title="Split and sort every report in this issue again, with the newest sorting rules">Sort these reports again</button></div>' +
       '<div class="rp-block"><h3>Reports (' + d.pieces.length + ")</h3>" + d.pieces.map(function (p) { return piece(p, i); }).join("") + "</div>";
     $("#drawer-body").innerHTML = html;
     bindIssue(i);
@@ -272,6 +273,13 @@
       var into = e.target.value; if (!into) return;
       if (!confirm("Merge this issue into #" + into + "? All its reports move there.")) { e.target.value = ""; return; }
       api("/admin/issues/" + i.id + "/merge", { method: "POST", body: { into: Number(into) } }).then(function (d) { state.openId = d.issue.id; renderIssue(d); afterChange(); });
+    });
+    $("#d-resort").addEventListener("click", function (e) {
+      if (!confirm("Sort every report in this issue again? Mixed-up parts move to their own issues. A title you typed yourself may be lost.")) return;
+      e.target.disabled = true; e.target.textContent = "Sorting…";
+      api("/admin/issues/" + i.id + "/resort", { method: "POST" })
+        .then(function () { return afterChange(); })
+        .then(function () { state.issues.some(function (x) { return x.id === i.id; }) ? openIssue(i.id) : closeDrawer(); });
     });
     $$(".rp-piece").forEach(function (el) {
       $(".rp-move", el).addEventListener("change", function (e) {
