@@ -571,212 +571,33 @@ if (dataEl && astraSection) {
   modes(astraSection, (m) => { if (m === "phone") phonePaint(); });
 }
 
-/* ═══════════════════════════════ ALLURA ═══════════════════════════════ */
+/* ═══════════════════════════════ ALLURA ═══════════════════════════════
+   Her real phone app in a frame (allura/phone, unchanged from her look kit). We only build its address. */
 const alSection = $("[data-try-allura]");
 if (alSection) {
-  const deskFrame = $("[data-allura-desk]"), phoneFrame = $("[data-allura-phone]");
-  const deskRoot = $(".al", deskFrame), phoneRoot = $(".al", phoneFrame);
-  const toastD = toaster(deskFrame), toastP = toaster(phoneFrame);
-  [deskRoot, phoneRoot].forEach((r) => { r.removeAttribute("aria-hidden"); r.setAttribute("role", "application"); r.setAttribute("aria-label", "Allura demo"); });
-  const main = $(".al-main", deskRoot);
-  let view = "chat", busy = false;
-  const history = [];   // [{me:true,html}] shared by computer and phone
-  const notes = [];
-
-  const GREETING = `Hi, I'm Allura. On your PC I run privately on your own computer. This is a small website demo, so try one of the ideas below, or ask me something simple.`;
-  history.push({ me: false, html: `<p>${GREETING}</p>` });
-
-  function chatBox(root) { return root === phoneRoot ? $(".alp-msgs", root) : $(".al-msgs", main); }
-  function render(root) {
-    const box = chatBox(root); if (!box) return;
-    box.innerHTML = history.map((m) => m.me ? `<div class="al-msg me"><p>${esc(m.text)}</p></div>` : `<div class="al-msg her"><small>Allura</small>${m.html}</div>`).join("");
-    box.scrollTop = box.scrollHeight;
-  }
-  function both(fn) { fn(phoneRoot); if (view === "chat") fn(deskRoot); }
-
-  function composer(root) {
-    const old = root === phoneRoot ? $(".alp-comp", root) : $(".al-input", main);
-    if (!old) return;
-    const form = document.createElement("form");
-    form.className = old.className + " try-comp";
-    form.innerHTML = `<input type="text" placeholder="Message Allura" aria-label="Message Allura" autocomplete="off" maxlength="200"><button type="submit" aria-label="Send"><em>↑</em></button>`;
-    old.replaceWith(form);
-    form.addEventListener("submit", (e) => { e.preventDefault(); const i = $("input", form); send(i.value); i.value = ""; });
-  }
-
-  function send(text) {
-    text = String(text || "").trim(); if (!text || busy) return;
-    history.push({ me: true, text });
-    both(render);
-    busy = true;
-    both((r) => { const box = chatBox(r); box.insertAdjacentHTML("beforeend", `<div class="al-msg typing"><span class="al-dots"><i></i><i></i><i></i></span></div>`); box.scrollTop = box.scrollHeight; });
-    const ans = answer(text);
-    setTimeout(() => {
-      history.push({ me: false, html: ans.html });
-      both(render); busy = false;
-      // Type the words in, like she does
-      if (!reduce) both((r) => { const box = chatBox(r), p = box.lastElementChild && $("p", box.lastElementChild); if (p) typeIn(p); });
-      ans.after && ans.after();
-    }, reduce ? 150 : 700 + Math.random() * 500);
-  }
-  function typeIn(p) {
-    const words = p.textContent.split(" "); const extras = [...p.parentNode.children].filter((x) => x !== p && x.tagName !== "SMALL");
-    extras.forEach((x) => { x.style.opacity = 0; });
-    p.textContent = ""; let k = 0;
-    const iv = setInterval(() => { p.textContent += (k ? " " : "") + words[k++]; const box = p.closest(".al-msgs, .alp-msgs"); if (box) box.scrollTop = box.scrollHeight; if (k >= words.length) { clearInterval(iv); extras.forEach((x) => { x.style.transition = "opacity .4s"; x.style.opacity = 1; }); } }, 35);
-  }
-
-  const EX = `<em class="try-ex">Example answer</em>`;
-  const say = (t, extra = "", ex = false) => ({ html: `<p>${esc(t)}</p>${extra}${ex ? EX : ""}` });
-  const CITIES = { tokyo: "Asia/Tokyo", london: "Europe/London", paris: "Europe/Paris", "new york": "America/New_York", nyc: "America/New_York", "los angeles": "America/Los_Angeles", la: "America/Los_Angeles", chicago: "America/Chicago", sydney: "Australia/Sydney", berlin: "Europe/Berlin", dubai: "Asia/Dubai", seoul: "Asia/Seoul", toronto: "America/Toronto", miami: "America/New_York", denver: "America/Denver", "mexico city": "America/Mexico_City", mumbai: "Asia/Kolkata", delhi: "Asia/Kolkata", singapore: "Asia/Singapore", "hong kong": "Asia/Hong_Kong", moscow: "Europe/Moscow", "são paulo": "America/Sao_Paulo", "sao paulo": "America/Sao_Paulo", honolulu: "Pacific/Honolulu", hawaii: "Pacific/Honolulu", rome: "Europe/Rome", madrid: "Europe/Madrid", cairo: "Africa/Cairo", lagos: "Africa/Lagos" };
-  const cap = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
-
-  function answer(raw) {
-    const q = raw.toLowerCase().replace(/[’']/g, "'");
-    let m;
-    // Timers: really count down
-    if ((m = q.match(/timer.*?(\d+(?:\.\d+)?)\s*(sec|second|s\b|min|minute|m\b|hour|hr|h\b)/)) || (m = q.match(/(\d+(?:\.\d+)?)\s*(sec|second|min|minute|hour|hr)s?\s*timer/))) {
-      const n = parseFloat(m[1]), unit = m[2][0];
-      const ms = n * (unit === "s" ? 1000 : unit === "h" ? 3600000 : 60000);
-      const label = `${n} ${unit === "s" ? "second" : unit === "h" ? "hour" : "minute"}${n === 1 ? "" : "s"}`;
-      return { ...say(`Timer set for ${label}. I'll let you know when it's done.`), after: () => setTimeout(() => {
-        history.push({ me: false, html: `<p>⏱ Your ${esc(label)} timer is done.</p>` }); both(render); toastD("⏱ Timer done"); toastP("⏱ Timer done");
-      }, Math.min(ms, 2147483000)) };
-    }
-    // Temperature
-    if ((m = q.match(/(-?\d+(?:\.\d+)?)\s*°?\s*(f|fahrenheit|c|celsius)\b(?:\s*(?:to|in|into)\s*(f|fahrenheit|c|celsius))?/))) {
-      const n = parseFloat(m[1]), from = m[2][0];
-      const out = from === "f" ? `${(n - 32) * 5 / 9}` : `${n * 9 / 5 + 32}`;
-      return say(`${n}°${from.toUpperCase()} is ${(+out).toFixed(1).replace(/\.0$/, "")}°${from === "f" ? "C" : "F"}.`);
-    }
-    // Distance and weight
-    const UNITS = { mi: ["km", 1.609344, "miles", "kilometers"], mile: ["km", 1.609344, "miles", "kilometers"], km: ["mi", 1 / 1.609344, "kilometers", "miles"], kilometer: ["mi", 1 / 1.609344, "kilometers", "miles"],
-      lb: ["kg", 0.45359237, "pounds", "kilograms"], pound: ["kg", 0.45359237, "pounds", "kilograms"], kg: ["lb", 1 / 0.45359237, "kilograms", "pounds"], kilo: ["lb", 1 / 0.45359237, "kilograms", "pounds"],
-      ft: ["m", 0.3048, "feet", "meters"], feet: ["m", 0.3048, "feet", "meters"], foot: ["m", 0.3048, "feet", "meters"], inch: ["cm", 2.54, "inches", "centimeters"], in: ["cm", 2.54, "inches", "centimeters"], cm: ["in", 1 / 2.54, "centimeters", "inches"] };
-    if ((m = q.match(/(\d+(?:\.\d+)?)\s*(miles?|mi|km|kilometers?|lbs?|pounds?|kg|kilos?|ft|feet|foot|inch(?:es)?|in|cm)\b/)) && /\b(to|in|into|convert|how many|how much)\b/.test(q)) {
-      const n = parseFloat(m[1]); let key = m[2].replace(/s$/, "").replace(/es$/, "").replace(/ometer$/, "ometer");
-      if (key === "inche") key = "inch"; if (key === "lb") key = "lb";
-      const u = UNITS[key] || UNITS[m[2]]; if (u) return say(`${n} ${u[2]} is about ${(n * u[1]).toFixed(2).replace(/\.?0+$/, "")} ${u[3]}.`);
-    }
-    // Time in a city
-    if (/\btime\b/.test(q) && (m = Object.keys(CITIES).sort((a, b) => b.length - a.length).find((c) => new RegExp(`\\b${c}\\b`).test(q)))) {
-      const t = new Intl.DateTimeFormat([], { timeZone: CITIES[m], hour: "numeric", minute: "2-digit", weekday: "long" }).format(new Date());
-      return say(`It's ${t} in ${cap(m === "nyc" ? "New York" : m === "la" ? "Los Angeles" : m)} right now.`);
-    }
-    if (/what time is it|what's the time|current time/.test(q)) return say(`It's ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} where you are.`);
-    if (/what('s| is) (the )?date|what day is it|today's date/.test(q)) return say(`Today is ${new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" })}.`);
-    // Days until
-    const HOL = { christmas: [11, 25], "new year": [0, 1], "new years": [0, 1], halloween: [9, 31], "valentine": [1, 14], "valentines": [1, 14], "independence day": [6, 4], "4th of july": [6, 4], "fourth of july": [6, 4] };
-    if (/days? (until|till|til|to)|how long until/.test(q)) {
-      const h = Object.keys(HOL).find((k) => q.includes(k));
-      if (h) {
-        const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        let d = new Date(today.getFullYear(), HOL[h][0], HOL[h][1]); if (d < today) d = new Date(today.getFullYear() + 1, HOL[h][0], HOL[h][1]);
-        const n = Math.round((d - today) / 86400000);
-        return say(n === 0 ? `${cap(h)} is today!` : `${n} day${n === 1 ? "" : "s"} until ${cap(h === "new years" ? "new year" : h)}.`);
-      }
-    }
-    // Math
-    const expr = q.replace(/what('s| is)|calculate|equals?|\?|=|please/g, "").replace(/x|×/g, "*").replace(/÷/g, "/").replace(/\bplus\b/g, "+").replace(/\bminus\b/g, "-").replace(/\btimes\b/g, "*").replace(/divided by/g, "/").trim();
-    if (/^[\d\s.+\-*/()%^]+$/.test(expr) && /\d\s*[+\-*/%^]\s*[\d(]/.test(expr)) {
-      try { const v = Function(`"use strict";return (${expr.replace(/\^/g, "**")})`)(); if (Number.isFinite(v)) return say(`${expr.replace(/\*\*/g, "^")} = ${+v.toFixed(8)}`); } catch (e) { /* fall through */ }
-    }
-    if ((m = q.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/))) return say(`${m[1]}% of ${m[2]} is ${+(m[1] * m[2] / 100).toFixed(4)}.`);
-    // Notes
-    if ((m = raw.match(/^(?:note|remember|jot down|write down|save a note)[:\s]+(.+)/i))) { notes.push(m[1]); return say(`Saved to your notes: “${m[1]}”. You have ${notes.length} note${notes.length === 1 ? "" : "s"} in this demo.`); }
-    if (/my notes|show notes|what are my notes/.test(q)) return say(notes.length ? `Your notes: ${notes.map((n) => `“${n}”`).join(", ")}.` : `You don't have any notes yet. Try “note: buy milk”.`);
-    // Weather (example)
-    if (/rain|weather|forecast|umbrella|snow|sunny|temperature outside|hot outside|cold outside/.test(q)) return say("Yes, a little. Showers are likely after 3 PM, around 70% chance, then clearing by evening. Bring an umbrella if you're out in the afternoon.", `<div class="al-wx"><span>☀ Morning 74°</span><span>🌧 3 PM 70%</span><span>🌙 66°</span></div>`, true);
-    // Places (example)
-    if (/ramen|food|hungry|restaurant|eat|pizza|coffee|near me|nearby/.test(q)) return say("Three spots close to you have strong reviews. Kumo Ramen is the closest with a vegetarian broth, and Midori Bar is open latest tonight.", `<div class="al-cards"><span><b>Kumo Ramen</b><small>0.4 mi · open till 10</small></span><span><b>Noodle House</b><small>0.9 mi · open till 9</small></span><span><b>Midori Bar</b><small>1.2 mi · open till 12</small></span></div><div class="al-src"><em>openstreetmap.org</em><em>Menu</em><em>Reviews</em></div>`, true);
-    // Research
-    if (/charg(e|ing).*(overnight|night)|overnight.*charg/.test(q)) return { ...say("Good question to check properly. I'll research it and cross-check the sources. Opening Research."), after: () => setTimeout(() => { if (alMode === "desk") alShow("research"); else { history.push({ me: false, html: `<p>Bottom line: for most modern phones, no. They stop charging at full and many slow down near the end to protect the battery. Heat is the bigger risk, so don't charge under a pillow.</p><em class="try-ex">Example research · see the full report on the Computer tab</em>` }); render(phoneRoot); } }, 900) };
-    if (/^research\b|look into|is it (true|bad|safe)|fact.?check/.test(q)) return say("In the full app I'd research that, check every claim against its sources, and show you where they disagree. This demo only has one research example: try “is it bad to charge my phone overnight?”");
-    // Media and PC
-    if (/play|pause|skip|volume|next song/.test(q)) return say("Done. In the real app I control whatever's playing on your PC, like Astra.", "", true);
-    if (/battery|memory|ram|lock (my )?(pc|computer|screen)/.test(q)) return say("Your PC is at 82% battery and using 6.1 GB of 16 GB memory.", "", true);
-    if (/^open\b|launch/.test(q)) return say("Opening it now. In the real app I open your shortcuts, folders and websites.", "", true);
-    if (/define|meaning of|what does .+ mean|idiom/.test(q)) return say("In the real app I explain words and idioms in plain language. Here's one: “break the ice” means to say or do something that gets people talking and feeling relaxed.", "", true);
-    // Small talk
-    if (/^(hi|hey|hello|yo|sup|hiya|good (morning|evening|afternoon))\b/.test(q)) return say("Hey! I'm Allura. Want to try a timer, a conversion, or the time somewhere in the world?");
-    if (/who are you|what are you|what can you do|help/.test(q)) return say("I'm Allura, a private AI that lives on your own computer. I can chat, do the weather, timers, notes, math, conversions, places nearby, research that checks its sources, and more. On this website I'm a small demo.");
-    if (/private|privacy|data|cloud|online|internet/.test(q)) return say("On your PC, your conversations, memories and settings stay on your machine. I only go online to look things up for you. And this website demo doesn't save or send anything.");
-    if (/thank/.test(q)) return say("Anytime!");
-    if (/download|get you|install|price|cost|free/.test(q)) return say("I'm in Developer Beta right now. When my beta is ready I'll be in the Essence Launcher, the same place Astra installs from.");
-    return say("This is a small website demo, so I only know a few tricks here. Try the weather, a timer, a conversion like “10 miles to km”, the time in another city, simple math, or “note: buy milk”.");
-  }
-
-  /* Computer: sidebar pages */
-  function applyTheme(card) {
-    const st = card.style, bg = st.getPropertyValue("--tb").trim(), a = st.getPropertyValue("--ta").trim(), c = st.getPropertyValue("--tc").trim();
-    const light = /^#f|^#e|^#ff/i.test(bg);
-    [deskRoot, phoneRoot].forEach((r) => {
-      const set = (k, v) => r.style.setProperty(k, v);
-      if (!bg || $("b", card).textContent === "Allura Violet") { r.removeAttribute("style"); r.classList.remove("try-light"); return; }
-      set("--bg", bg); set("--acc", a); set("--acc-b", a); set("--ub", a); set("--ub2", c); set("--amb1", c);
-      set("--glow", a + "4D"); set("--glow-s", c + "24"); set("--acc-s", light ? a : `color-mix(in srgb, ${a} 50%, #fff)`);
-      set("--g-top", light ? `color-mix(in srgb, ${a} 12%, ${bg})` : `color-mix(in srgb, ${a} 22%, ${bg})`);
-      const mix = (p) => `color-mix(in srgb, ${a} ${p}%, ${bg})`;
-      set("--raised", mix(6)); set("--panel", mix(9)); set("--side", mix(5)); set("--surface", mix(light ? 8 : 13)); set("--surface-h", mix(18)); set("--card-b", mix(30)); set("--panel-b", mix(35)); set("--side-b", mix(25));
-      set("--line", a + "29"); set("--line-s", a + "59");
-      set("--t", light ? "#1b1630" : "#F5F2FF"); set("--t-soft", light ? "#2c2546" : "#E6DEFF"); set("--t-mut", light ? "#6a6390" : "#A497CC");
-      r.classList.toggle("try-light", light);
-    });
-  }
-  function alShow(v) {
-    view = v;
-    const t = tpl("data-al-view", v);
-    main.innerHTML = $(".al-main", t).innerHTML;
-    deskRoot.className = deskRoot.className.replace(/\bal-view-\S+/g, "").trim() + " al-view-" + v;
-    $(".al-state", deskRoot).lastChild.textContent = v === "research" ? "Researching" : "Ready";
-    const cur = { chat: "Chats", research: "Research", themes: "Themes" }[v];
-    $$(".al-nav", deskRoot).forEach((n) => n.classList.toggle("on", n.textContent.trim().endsWith(cur)));
-    if (v === "chat") { composer(deskRoot); render(deskRoot); }
-    if (v === "research") research();
-    if (v === "themes") {
-      pressable(main, ".al-theme");
-      const saved = deskRoot.dataset.theme || "Allura Violet";
-      $$(".al-theme", main).forEach((c) => { const on = $("b", c).textContent === saved; c.classList.toggle("on", on); const sm = $("small", c); if (sm) sm.remove(); if (on) c.insertAdjacentHTML("beforeend", "<small>Current</small>"); });
-    }
-  }
-  function research() {
-    const stages = $$(".al-pipe span", main), cards = $$(".al-report .al-card, .al-where", main);
-    if (reduce) return;
-    stages.forEach((s) => { s.className = ""; }); cards.forEach((c) => c.classList.add("try-hide"));
-    let k = 0;
-    const iv = setInterval(() => {
-      if (view !== "research") { clearInterval(iv); return; }
-      stages.forEach((s, j) => { s.className = j < k ? "done" : j === k ? "now" : ""; });
-      if (k >= stages.length) { clearInterval(iv); stages.forEach((s) => { s.className = "done"; }); $(".al-state", deskRoot).lastChild.textContent = "Ready";
-        cards.forEach((c, j) => setTimeout(() => c.classList.remove("try-hide"), j * 220)); }
-      k++;
-    }, 650);
-  }
-  onActivate(deskRoot, (e) => {
-    const nav = e.target.closest(".al-nav");
-    if (nav) {
-      const n = nav.textContent.trim().slice(1).trim() || nav.textContent.trim();
-      const map = { Chats: "chat", Research: "research", Themes: "themes" };
-      const key = Object.keys(map).find((k) => nav.textContent.includes(k));
-      if (key) alShow(map[key]); else toastD(`${Object.keys({ Memory: 1, Planning: 1, Learning: 1, Settings: 1, About: 1 }).find((k) => nav.textContent.includes(k)) || n} isn't part of the website demo yet.`);
-      return;
-    }
-    const th = e.target.closest(".al-theme");
-    if (th) { deskRoot.dataset.theme = $("b", th).textContent; applyTheme(th); alShow("themes"); toastD(`${$("b", th).textContent} theme on. It follows you to your phone too.`); return; }
-    if (e.target.closest(".al-q")) { research(); return; }
-  });
-  pressable(deskRoot, ".al-nav");
-
-  /* Phone: same conversation */
-  composer(phoneRoot); render(phoneRoot);
-  const reset = $(".alp-top em", phoneRoot);
-  if (reset) { reset.setAttribute("role", "button"); reset.tabIndex = 0; reset.setAttribute("aria-label", "New chat"); reset.addEventListener("click", () => { history.splice(1); both(render); toastP("New chat"); }); }
-
-  /* Idea chips */
-  $("[data-allura-chips]").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (view !== "chat" && alMode === "desk") alShow("chat"); send(b.textContent); });
-
-  let alMode = "desk";
-  alShow("chat");
-  modes(alSection, (m) => { alMode = m; both(render); });
+  const frame = $("[data-al-phone] iframe", alSection), base = alSection.dataset.src;
+  const st = { screen: "chat", play: "1", theme: "" };
+  const load = () => {
+    const q = new URLSearchParams({ screen: st.screen });
+    if (st.play) q.set("play", "1");
+    if (st.theme) q.set("theme", st.theme);
+    if (reduce) q.set("motion", "0");
+    frame.src = `${base}?${q}`;
+  };
+  const group = (sel, fn) => {
+    const g = $(sel, alSection);
+    g.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $$("button", g).forEach((x) => x.setAttribute("aria-pressed", String(x === b))); fn(b); load(); });
+  };
+  group("[data-al-screens]", (b) => { st.screen = b.dataset.screen; st.play = b.dataset.play || ""; });
+  group("[data-al-themes]", (b) => { st.theme = b.dataset.theme; st.play = ""; });
+  // Keep the phone's own 390 x 844 layout and scale it to fit
+  const box = $("[data-al-phone]", alSection);
+  const fit = () => box.style.setProperty("--s", Math.min(1, box.clientWidth / 390).toFixed(4));
+  if ("ResizeObserver" in window) new ResizeObserver(fit).observe(box); fit();
+  // Load it once it's close to the screen, so it doesn't slow the page down
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "400px" });
+    io.observe(box);
+  } else load();
 }
 })();

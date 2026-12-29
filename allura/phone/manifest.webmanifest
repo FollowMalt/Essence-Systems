@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Allura",
+  "short_name": "Allura",
+  "description": "Talk to Allura on your own PC.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0914",
+  "theme_color": "#0B0914",
+  "shortcuts": [
+    { "name": "New chat", "url": "./?chat=new", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Call Allura", "url": "./?call=1", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

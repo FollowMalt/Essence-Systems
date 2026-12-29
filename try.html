@@ -3,17 +3,17 @@ layout: default
 title: Try the apps
 description: Try Astra and Allura in your browser before you download. Working demos with made-up music and example conversations.
 body_class: try
-styles: [/assets/css/astra-ui.css, /assets/css/allura-ui.css, /assets/css/try.css]
+styles: [/assets/css/astra-ui.css, /assets/css/try.css]
 ---
 <!-- Working demos built from the HTML rebuilds in _includes/astra-ui.html and _includes/allura-ui.html.
-     All music is made up (_data/astra_demo.yml), Allura's answers are scripted or worked out in the browser.
+     All music is made up (_data/astra_demo.yml), Allura is her real phone app (allura/phone) with sample chats.
      Nothing is saved or sent anywhere. The behaviour lives in assets/js/try.js. -->
 <section class="try-hero">
   <div class="try-glow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container try-hero-inner">
     <p class="eyebrow reveal">Try before you download</p>
     <h1 class="display reveal">Play with the apps, <em>right here.</em></h1>
-    <p class="lede reveal">These are working demos of Astra and Allura that run in your browser. Click around, play songs, tune the radio, ask Allura something. The music and conversations are made up, and nothing you do here is saved or sent anywhere.</p>
+    <p class="lede reveal">These are working demos of Astra and Allura that run in your browser. Click around, play songs, tune the radio, and look through Allura's real phone app. The music and conversations are made up, and nothing you do here is saved or sent anywhere.</p>
     <div class="actions reveal">
       <a class="btn try-btn-astra" href="#astra">Try Astra <span class="arrow">↓</span></a>
       <a class="btn btn--ghost" href="#allura">Try Allura <span class="arrow">↓</span></a>
@@ -76,45 +76,41 @@ styles: [/assets/css/astra-ui.css, /assets/css/allura-ui.css, /assets/css/try.cs
   </div>
 </section>
 
-{%- comment -%} ───────────────────────── ALLURA ───────────────────────── {%- endcomment -%}
-<section class="try-app try-allura" id="allura" data-try-allura>
-  <div class="container">
-    <div class="try-head">
-      <div>
-        <p class="eyebrow">Allura demo · Developer Beta</p>
-        <h2 class="title">Say hi to <em class="al-em">Allura.</em></h2>
-        <p class="lede">Ask about the weather, set a timer, convert something, or ask what time it is in Tokyo. Then try Research and Themes on the left.</p>
+{%- comment -%} ───────────────────────── ALLURA ─────────────────────────
+  Allura's REAL phone app (allura/phone, copied unchanged from her look kit) in a frame.
+  To update it, replace the allura/phone folder with the newer kit. Only change things around the frame here.
+{%- endcomment -%}
+<section class="try-app try-allura" id="allura" data-try-allura data-src="{{ '/allura/phone/index.html' | relative_url }}">
+  <div class="container try-allura-grid">
+    <div class="try-allura-copy">
+      <p class="eyebrow">Allura demo · Developer Beta</p>
+      <h2 class="title">Say hi to <em class="al-em">Allura.</em></h2>
+      <p class="lede">This is Allura's real phone app, running right here with made-up sample chats. Watch her answer, then look around her screens and themes.</p>
+      <p class="try-label">Screen</p>
+      <div class="try-switch try-switch--al" role="group" aria-label="Allura screens" data-al-screens>
+        <button type="button" data-screen="chat" data-play="1" aria-pressed="true">Chat</button>
+        <button type="button" data-screen="research" aria-pressed="false">Research</button>
+        <button type="button" data-screen="planning" aria-pressed="false">Planning</button>
+        <button type="button" data-screen="memory" aria-pressed="false">Memory map</button>
+        <button type="button" data-screen="learning" aria-pressed="false">Learning</button>
+        <button type="button" data-screen="themes" aria-pressed="false">Themes</button>
+        <button type="button" data-screen="menu" aria-pressed="false">Menu</button>
       </div>
-      <div class="try-modes" role="group" aria-label="Which version of Allura">
-        <button type="button" data-mode="desk" aria-pressed="true">Computer</button>
-        <button type="button" data-mode="phone" aria-pressed="false">Allura Link</button>
+      <p class="try-label">Theme</p>
+      <div class="theme-switch try-al-themes" role="group" aria-label="Allura themes" data-al-themes>
+        <button type="button" data-theme="" aria-pressed="true" style="--sw:#8C6CFF"><i></i>Allura Violet</button>
+        <button type="button" data-theme="Midnight" aria-pressed="false" style="--sw:#6F82FF"><i></i>Midnight</button>
+        <button type="button" data-theme="OLED" aria-pressed="false" style="--sw:#A85BFF"><i></i>OLED</button>
+        <button type="button" data-theme="Neon" aria-pressed="false" style="--sw:#FF4FD8"><i></i>Neon</button>
+        <button type="button" data-theme="Allura Light" aria-pressed="false" style="--sw:#7FE3D6"><i></i>Allura Light</button>
+        <button type="button" data-theme="Midnight Light" aria-pressed="false" style="--sw:#36B2CC"><i></i>Midnight Light</button>
+        <button type="button" data-theme="White OLED" aria-pressed="false" style="--sw:#D9C8FF"><i></i>White OLED</button>
       </div>
+      <p class="try-note try-note--left">The real Allura runs on your own PC and reaches your phone through Allura Link. This preview has no brain behind it: if you type, she replies with one line saying it's a preview. Nothing is saved or sent anywhere.</p>
     </div>
-
-    <div class="try-stage" data-stage="desk">
-      <div class="try-frame try-frame--allura" data-allura-desk>
-        {% include screen.html app="allura" ui="chat" label="Allura demo" %}
-        <div class="try-toast" role="status" aria-live="polite"></div>
-      </div>
+    <div class="try-al-phone" data-al-phone>
+      <iframe title="Allura's phone app, live preview with sample chats" width="390" height="844" loading="lazy"></iframe>
     </div>
-    <div class="try-stage" data-stage="phone" hidden>
-      <div class="try-phone-wrap">
-        <div class="try-frame try-frame--phone" data-allura-phone>
-          {% include screen.html app="allura" ui="phone" device="phone" label="Allura Link demo" %}
-          <div class="try-toast" role="status" aria-live="polite"></div>
-        </div>
-      </div>
-    </div>
-    <div class="try-chips" data-allura-chips aria-label="Things to ask">
-      <button type="button">is it gonna rain tomorrow?</button>
-      <button type="button">set a timer for 1 minute</button>
-      <button type="button">what time is it in Tokyo?</button>
-      <button type="button">70 F to C</button>
-      <button type="button">how many days until new year?</button>
-      <button type="button">ramen near me</button>
-      <button type="button">is it bad to charge my phone overnight?</button>
-    </div>
-    <p class="try-note">The real Allura runs on your own PC and thinks for herself. In this website demo her answers are examples, except math, conversions, times and dates, which your browser works out for real.</p>
   </div>
 </section>
 
@@ -134,9 +130,6 @@ styles: [/assets/css/astra-ui.css, /assets/css/allura-ui.css, /assets/css/try.cs
   {% endfor %}
   {% assign phone = "phone,phone-lyrics,phone-radio,phone-library,phone-cover" | split: "," %}
   {% for v in phone %}<template data-ax-view="{{ v }}">{% include astra-ui.html view=v %}</template>
-  {% endfor %}
-  {% assign al = "chat,research,themes" | split: "," %}
-  {% for v in al %}<template data-al-view="{{ v }}">{% include allura-ui.html view=v %}</template>
   {% endfor %}
 </div>
 <script type="application/json" id="astra-demo-data">{{ site.data.astra_demo | jsonify }}</script>

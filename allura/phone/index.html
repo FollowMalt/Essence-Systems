@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Allura</title>
+  <meta name="description" content="Allura Link: talk to Allura on your own PC.">
+  <meta name="theme-color" content="#0B0914">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Allura">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" id="link-icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" id="link-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="loader.css">
+  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="blocks.css">
+  <link rel="stylesheet" href="refresh.css">
+</head>
+<body>
+  <div class="glow" aria-hidden="true"></div>
+
+  
+  <section id="view-loading" class="view view-center" aria-live="polite">
+    <div class="boot-anim" id="boot-anim" aria-hidden="true" hidden></div>
+    <div class="logo-seq" id="boot-logo" aria-hidden="true"><img class="logo-still" src="allura_logo.png" alt="" fetchpriority="low"><canvas width="600" height="600"></canvas></div>
+    <div class="boot-bar" id="boot-bar" role="progressbar" aria-label="Starting Allura" aria-valuemin="0" aria-valuemax="100"><i id="boot-bar-fill"></i></div>
+    <h1 class="brand boot-brand">ALLURA</h1>
+    <p class="boot-lead" id="boot-lead" hidden></p>
+    <p class="muted boot-status" id="boot-status">Connecting to your PC…</p>
+    <p class="muted tiny boot-detail" id="boot-detail" hidden></p>
+    
+    <p class="muted tiny boot-stuck" id="boot-stuck">Still loading Allura's files. Tap here to try again. If it keeps happening, check that Tailscale is on (and connected) on this phone, and in Safari try turning off iCloud Private Relay for this network.</p>
+    <div class="boot-actions" id="boot-actions" hidden>
+      <button class="btn btn-primary" id="btn-boot-retry" type="button">Try again</button>
+      <button class="btn btn-ghost" id="btn-boot-chat" type="button">Open the chat anyway</button>
+    </div>
+  </section>
+
+  
+  <section id="view-unreachable" class="view view-center" hidden>
+    <div class="card auth-card">
+      <img class="mark-img" src="allura_logo_flat.svg" alt="" aria-hidden="true">
+      <h1 class="brand">ALLURA</h1>
+      <p class="lead" id="unreach-title">Can't reach your PC right now.</p>
+      <p class="muted small" id="unreach-body">Check that your PC is on, Allura Link is running, and Tailscale is connected on both devices.</p>
+      <button class="btn btn-primary" id="btn-retry-reach" type="button">Try again</button>
+      <p class="muted tiny" id="unreach-auto" aria-live="polite"></p>
+    </div>
+  </section>
+
+  
+  <section id="view-signin" class="view view-center" hidden>
+    <form class="card auth-card" id="form-signin" autocomplete="on" novalidate>
+      <img class="mark-img" src="allura_logo_flat.svg" alt="" aria-hidden="true">
+      <h1 class="brand">ALLURA</h1>
+      <p class="lead">Sign in to your Allura</p>
+      <div id="setup-note" class="note" hidden>
+        Allura isn't set up for sign-in yet. On your PC, open <b>Settings → Accounts</b> and create the administrator account.
+      </div>
+      <label class="field">
+        <span>Username</span>
+        <input id="in-username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off"
+               spellcheck="false" required maxlength="64">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="in-password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+      </label>
+      <details class="device-name">
+        <summary>Device name</summary>
+        <label class="field">
+          <span>Shown on your PC when it asks to approve this device. A label only, not proof of who you are.</span>
+          <input id="in-device" type="text" maxlength="40" autocomplete="off">
+        </label>
+      </details>
+      <p id="signin-error" class="error" role="alert" hidden></p>
+      <button class="btn btn-primary" id="btn-signin" type="submit">Sign in</button>
+      <button class="btn btn-ghost btn-small" id="btn-forgot" type="button">Forgot username or password?</button>
+      <p class="muted tiny">Your conversations stay on your PC. This page talks only to your own Allura.</p>
+    </form>
+    
+    <div class="card auth-card" id="forgot-card" hidden>
+      <h2 class="section-title">Sign-in help</h2>
+      <div id="forgot-step1">
+        <p class="muted small">Type your name or username. The PC's owner gets a message to approve it.</p>
+        <label class="field"><span>Your name or username</span>
+          <input id="in-forgot-name" type="text" maxlength="60" autocomplete="off" autocapitalize="none"></label>
+        <button class="btn btn-primary" id="btn-forgot-send" type="button">Ask for help</button>
+      </div>
+      <div id="forgot-step2" hidden>
+        <p>Waiting for the owner to approve…</p>
+        <p class="muted small">Tell them your code so they know it's really you:</p>
+        <p class="forgot-code" id="forgot-code"></p>
+      </div>
+      <div id="forgot-step3" hidden>
+        <p>Your username is <b id="forgot-username"></b></p>
+        <label class="field"><span>New password (at least 8 characters)</span>
+          <input id="in-forgot-pass" type="password" maxlength="256" autocomplete="new-password"></label>
+        <button class="btn btn-primary" id="btn-forgot-reset" type="button">Set password and sign in</button>
+        <button class="btn btn-ghost btn-small" id="btn-forgot-skip" type="button">I remember my password</button>
+      </div>
+      <p id="forgot-error" class="error" role="alert" hidden></p>
+      <button class="btn btn-ghost btn-small" id="btn-forgot-back" type="button">Back to sign in</button>
+    </div>
+  </section>
+
+  
+  <section id="view-pairing" class="view view-center" hidden>
+    <div class="card auth-card">
+      <div class="logo-anim" aria-hidden="true"><img class="logo-still" src="allura_logo.png" alt="" fetchpriority="low"><canvas width="768" height="512"></canvas></div>
+      <h1 class="brand">NEW DEVICE</h1>
+      <p class="lead">Approve this device on your PC</p>
+      <p class="muted small">Open <b>Settings → Accounts</b> in Allura on your PC and approve the request showing this code.</p>
+      <div class="pair-code" id="pair-code" aria-label="Pairing code">––––––</div>
+      <p class="muted tiny" id="pair-hint">Waiting for approval… The request expires in 10 minutes.</p>
+      <button class="btn btn-ghost" id="btn-pair-cancel" type="button">Use a different account</button>
+    </div>
+  </section>
+
+  
+  <section id="view-chat" class="view chat" hidden>
+    <header class="topbar">
+      <button class="icon-btn" id="btn-menu" type="button" aria-label="Conversations and settings" aria-controls="drawer" aria-expanded="false">
+        <img class="star-btn" src="allura_star.svg" alt="" aria-hidden="true">
+      </button>
+      <div class="title">
+        
+
+        <div class="title-pill" id="title-pill">
+          <div class="name" id="chat-name">Allura</div>
+          <button class="status" id="status" type="button" aria-live="polite">
+            <span class="dot" aria-hidden="true"></span><span id="status-text">Connecting</span>
+          </button>
+        </div>
+      </div>
+      <button class="icon-btn threads-btn" id="btn-threads" type="button" aria-label="Threads" title="Threads" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+        <span class="threads-n" id="threads-n" hidden></span>
+      </button>
+      <button class="icon-btn" id="btn-new" type="button" aria-label="Clear board" title="Clear board">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </header>
+
+    <div class="focus-bar" id="focus-bar" hidden></div>
+    <div class="banner" id="banner" hidden role="status">
+      <div class="banner-text">
+        <strong id="banner-title"></strong>
+        <span id="banner-body"></span>
+      </div>
+      <button class="btn btn-small" id="btn-wake" type="button" hidden>Wake Allura</button>
+    </div>
+
+    <main class="messages" id="messages" aria-live="polite" aria-label="Conversation">
+      <div class="empty" id="empty">
+        <img class="mark-img" src="allura_logo_flat.svg" alt="" aria-hidden="true">
+        <p class="lead">What can I help you with today?</p>
+      </div>
+    </main>
+
+    <div class="quick-row" id="quick-row" aria-label="Quick asks">
+      <button type="button" class="quick" data-send="Brief me">☀️ Brief me</button>
+      <button type="button" class="quick" data-send="What's the weather like today?">🌤️ Weather</button>
+      <button type="button" class="quick" data-send="What's on my lists?">📝 My lists</button>
+      <button type="button" class="quick" data-fill="Remind me to ">⏰ Remind me…</button>
+      <button type="button" class="quick" data-fill="Draw me ">🎨 Draw me…</button>
+      <button type="button" class="quick" data-fill="Write a text to ">✍️ Write a text…</button>
+      <button type="button" class="quick" data-send="What's in my Amazon cart?">🛒 My cart</button>
+    </div>
+    <form class="composer" id="composer" autocomplete="off">
+      <input type="file" id="in-photo" class="file-pick" accept="image/*" tabindex="-1" aria-hidden="true">
+      <input type="file" id="in-file" class="file-pick" accept=".pdf,.docx,.txt,.md,.py,.js,.ts,.html,.htm,.css,.json,.csv,.xml,.yml,.yaml,.java,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.swift,.kt,.sql,.sh,.bat,.ps1,.ini,.toml,.log,.lua,.gd,.qml,application/pdf,text/plain" tabindex="-1" aria-hidden="true">
+      <div class="attach-preview" id="attach-preview" hidden>
+        <img alt="Photo to send">
+        <div class="attach-file" hidden></div>
+        <button type="button" class="attach-cancel" id="attach-cancel" aria-label="Remove photo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="more-wrap">
+      <button class="icon-btn more" id="btn-more" type="button" aria-label="More: photo, call, talk" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <div class="more-menu" id="more-menu" hidden>
+      <label class="icon-btn photo" id="btn-photo" for="in-photo" role="button" aria-label="Show Allura a photo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><span>Photo</span>
+      </label>
+      <label class="icon-btn photo" id="btn-file" for="in-file" role="button" aria-label="Send Allura a file">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><span>File</span>
+      </label>
+      <button class="icon-btn call" id="btn-call" type="button" aria-label="Call Allura" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>Call</span>
+      </button>
+      <button class="icon-btn mic" id="btn-mic" type="button" aria-label="Speak to Allura" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Talk</span>
+      </button>
+      </div>
+      </div>
+      
+
+      <div class="field-pill">
+      <label class="sr-only" for="in-message">Message</label>
+      <textarea id="in-message" rows="1" placeholder="Message Allura" enterkeyhint="send" maxlength="8000"></textarea>
+      <button class="icon-btn stop" id="btn-stop" type="button" aria-label="Stop" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+      </button>
+      <button class="icon-btn send" id="btn-send" type="submit" aria-label="Send" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </button>
+      </div>
+    </form>
+    <div class="listening" id="listening" hidden role="status">
+      <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span id="listening-text">Listening…</span>
+      <button class="btn btn-small" id="btn-mic-stop" type="button">Done</button>
+    </div>
+  </section>
+
+  
+  <section id="view-page" class="view page" hidden>
+    <header class="topbar">
+      <button class="icon-btn" id="btn-page-menu" type="button" aria-label="Menu" aria-controls="drawer" aria-expanded="false">
+        <img class="star-btn" src="allura_star.svg" alt="" aria-hidden="true">
+      </button>
+      <div class="title"><div class="title-pill"><div class="name" id="page-title">Allura</div></div></div>
+      <span class="icon-btn-spacer" aria-hidden="true"></span>
+    </header>
+    <main class="page-body" id="page-body">
+      <div class="page-head"><h1 id="page-h1"></h1><p class="muted small" id="page-sub"></p></div>
+      <div id="page-content"></div>
+      <div id="phone-settings" hidden>
+        <div class="pcard" id="recovery-card" hidden>
+          <div class="muted tiny" style="margin-bottom:6px">Sign-in help: approve only if the code matches the one on their phone.</div>
+          <div id="recovery-list"></div>
+        </div>
+        <div class="pcard restart-card" id="restart-card" hidden>
+          <div class="setting">
+            <div>
+              <div>Restart Allura</div>
+              <div class="muted tiny" id="restart-help">Fully closes her on the PC (brain, voice, coder) and starts her fresh. Takes about a minute.</div>
+            </div>
+            <button class="btn btn-small" id="btn-restart" type="button">Restart</button>
+          </div>
+        </div>
+        <h2 class="section-title">On this phone</h2>
+        <div class="pcard">
+          <div class="setting">
+            <div>
+              <div>Speak replies</div>
+              <div class="muted tiny" id="speak-help">Allura reads her replies out loud.</div>
+            </div>
+            <button class="switch" id="sw-speak" type="button" role="switch" aria-checked="false" aria-label="Speak replies"><span></span></button>
+          </div>
+          <div class="setting" id="row-tts-voice" hidden>
+            <div>
+              <div>Her voice</div>
+              <div class="muted tiny">Made on your PC. Tap Hear it to listen.</div>
+            </div>
+            <div class="field-inline">
+              <select id="sel-tts-voice" aria-label="Her voice"></select>
+              <button class="btn btn-ghost btn-small" id="btn-tts-test" type="button">Hear it</button>
+            </div>
+          </div>
+          <div class="setting">
+            <div>
+              <div>App icon</div>
+              <div class="muted tiny" id="icon-help">On iPhone, remove Allura from the Home Screen and add it again to see a new icon.</div>
+            </div>
+            <select id="sel-app-icon" aria-label="App icon"><option value="classic">Spiral</option><option value="violet">Violet</option></select>
+          </div>
+          <div class="setting">
+            <div>
+              <div>Bonus pictures</div>
+              <div class="muted tiny">When you look up a person, game or thing, she adds its picture to her answer.</div>
+            </div>
+            <button class="switch" id="sw-auto-pics" type="button" role="switch" aria-checked="true" aria-label="Bonus pictures"><span></span></button>
+          </div>
+          <div class="setting" id="row-push">
+            <div>
+              <div>Notifications</div>
+              <div class="muted tiny" id="push-help">Reminders, your morning brief and price drops, even when Allura is closed.</div>
+            </div>
+            <button class="btn btn-ghost btn-small" id="btn-push" type="button">Turn on</button>
+          </div>
+          <div class="setting">
+            <div>
+              <div>Size</div>
+              <div class="muted tiny">How big the chat bar and the bubbles at the top are on this screen.</div>
+            </div>
+            <div class="seg" id="seg-size" role="radiogroup" aria-label="Size">
+              <button type="button" role="radio" data-size="compact">Compact</button>
+              <button type="button" role="radio" data-size="standard">Standard</button>
+              <button type="button" role="radio" data-size="large">Large</button>
+            </div>
+          </div>
+          <div class="setting">
+            <div>
+              <div>Animations</div>
+              <div class="muted tiny">The message glow, the moving icons and the loading animation.</div>
+            </div>
+            <button class="switch" id="sw-motion" type="button" role="switch" aria-checked="true" aria-label="Animations"><span></span></button>
+          </div>
+          <div class="setting">
+            <div>
+              <div>Light flies to her side</div>
+              <div class="muted tiny">After you send, an orb of light flies over to Allura's bubble. Off: her thinking bubble shows right away.</div>
+            </div>
+            <button class="switch" id="sw-orb" type="button" role="switch" aria-checked="false" aria-label="Light flies to her side"><span></span></button>
+          </div>
+          <div class="setting">
+            <div>
+              <div>Location</div>
+              <div class="muted tiny" id="loc-help">For "near me" and "where am I". Sent only with those messages.</div>
+            </div>
+            <button class="btn btn-small" id="btn-loc" type="button">Share my location</button>
+          </div>
+          <div class="setting" id="row-voice-mode" hidden>
+            <div>
+              <div>Speech recognition</div>
+              <div class="muted tiny" id="voice-mode-help"></div>
+            </div>
+            <div class="seg" id="seg-voice" role="radiogroup" aria-label="Speech recognition">
+              <button type="button" role="radio" data-mode="pc">On my PC</button>
+              <button type="button" role="radio" data-mode="browser">Browser</button>
+            </div>
+          </div>
+          <div class="muted small" id="device-line"></div>
+          <button class="btn btn-ghost btn-block" id="btn-signout-2" type="button">Sign out of this phone</button>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Menu" hidden>
+    <div class="drawer-head">
+      <div class="side-brand"><img src="allura_logo_flat.svg" alt="" aria-hidden="true"><span class="brand small-brand">ALLURA</span></div>
+      <button class="icon-btn" id="btn-close-drawer" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="side-nav" id="side-nav" aria-label="Pages"></nav>
+    <div class="side-account">
+      <span class="avatar" id="side-avatar" aria-hidden="true">?</span>
+      <div class="side-who"><div id="who"></div><div class="muted tiny" id="who-role"></div></div>
+      <button class="btn btn-small btn-ghost" id="btn-signout" type="button">Sign out</button>
+    </div>
+    <p class="muted tiny drawer-foot" id="version-line"></p>
+  </aside>
+
+  <div class="toast" id="toast" role="alert" hidden></div>
+
+  <script src="preview/sample.js"></script>
+  <script src="preview/demo.js"></script>
+  <script src="errlog.js"></script>
+<script src="logo_motion.js"></script>
+  <script src="logo_motion2.js"></script>
+  <script src="allura_loader.js"></script>
+  <script src="glow.js"></script>
+  <script src="motion.js"></script>
+  <script src="blocks.js"></script>
+  <script src="network.js"></script>
+  <script src="app.js"></script></body>
+</html>

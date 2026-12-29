@@ -19,7 +19,7 @@ defaults:
   - scope: { path: "" }
     values: { layout: page }
 
-exclude: [README.md, Gemfile, Gemfile.lock, vendor]
+exclude: [README.md, allura/README.md, Gemfile, Gemfile.lock, vendor]
 
 # Version numbers below are the fallback: the site switches them to the newest GitHub release by itself.
 # The Essence Launcher download. Put the file's link here and every Download button goes live.
