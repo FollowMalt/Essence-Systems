@@ -22,8 +22,8 @@ steps:
     headline: "An assistant that <em>lives on your computer.</em>"
     text: "Allura runs locally, even on older and low-end PCs, so your conversations stay yours."
     app: allura
-    ui: chat
+    real: desk-chat-recipe
     bg: "radial-gradient(70% 60% at 50% 100%, #6b3fd1, transparent 70%), radial-gradient(40% 40% at 85% 10%, #1fa6a0, transparent 70%), #0d0820"
     callouts:
-      - { text: "Sources you can click", x: "62%", y: "60%", c: "#48D7D0" }
+      - { text: "Recipes and plans right in the chat", x: "60%", y: "44%", c: "#48D7D0" }
       - { text: "Runs on your PC", x: "18%", y: "16%", c: "#c9b3ff" }

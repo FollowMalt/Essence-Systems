@@ -3,7 +3,7 @@ layout: default
 title: Allura
 description: Allura is a private AI assistant from Essence that runs on the computer you already own, including older and low-end PCs, and reaches your phone through Allura Link.
 body_class: product-allura
-styles: [/assets/css/allura-ui.css, /assets/css/tour.css, /assets/css/allura.css]
+styles: [/assets/css/allura-real.css, /assets/css/tour.css, /assets/css/allura.css]
 tools:
   - ["☀", "Weather", "Today, tomorrow or the weekend."]
   - ["⏱", "Timers & reminders", "Saved, even after a restart."]
@@ -16,7 +16,7 @@ tools:
   - ["Aa", "Words & idioms", "Definitions in plain words."]
   - ["⌁", "Your PC", "Battery, memory and lock screen."]
 ---
-<!-- Every app screen here is an HTML rebuild (_includes/allura-ui.html) in Allura's own colors, with example conversations only. -->
+<!-- Every app screen here is Allura's REAL app (allura/phone, from her look kit) with its made-up sample chats: screenshots from tools/allura-screens.js, plus one live frame in the hero. See _includes/allura-real.html. -->
 <section class="allura-hero" data-parallax>
   <div class="al-hero-glow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="al-stars" aria-hidden="true"></div>
@@ -28,7 +28,7 @@ tools:
     <p class="allura-badge reveal"><i></i>Developer Beta · in active development</p>
     <p class="reveal" style="margin-top:22px"><a class="btn btn--ghost" href="{{ '/try.html#allura' | relative_url }}">Try Allura in your browser <span class="arrow">→</span></a></p>
   </div>
-  <div class="container allura-hero-screen" data-grow>{% include screen.html app="allura" ui="chat" label="A conversation with Allura" %}</div>
+  <div class="container allura-hero-screen" data-grow>{% include screen.html app="allura" real="live" live="screen=chat&play=1" label="A conversation with Allura" %}</div>
 </section>
 
 <section class="statement allura-statement">
@@ -56,7 +56,7 @@ tools:
       <p>Ask the way you'd text. She follows the thread, so "that one" and "the second one" mean what you meant, and yes-or-no questions get a yes or no first.</p>
       <ul class="feature-points"><li>Remembers the topic across the conversation</li><li>Asks one short question when something's unclear</li><li>Replies in English or Spanish, whichever you write in</li></ul>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html app="allura" ui="chat" label="Allura chat" %}</div>
+    <div class="feature-media reveal" data-grow>{% include screen.html app="allura" real="desk-chat-recipe" label="Allura chat with a recipe card" %}</div>
   </div>
 </section>
 
@@ -68,7 +68,7 @@ tools:
       <p>For bigger questions, Allura searches open sources, reads the best pages and sorts every claim into facts, reports and opinions. When sources disagree, she says so and tells you which side the better sources favor.</p>
       <ul class="feature-points"><li>Clickable sources on every answer</li><li>Social media chatter kept separate, never treated as proof</li><li>Honest about where she looked, and where she couldn't</li></ul>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html app="allura" ui="research" label="Allura research report" %}</div>
+    <div class="feature-media reveal" data-grow>{% include screen.html app="allura" real="desk-research" label="Allura research report with sources" %}</div>
   </div>
 </section>
 
@@ -94,8 +94,8 @@ tools:
       <ul class="feature-points reveal" style="--f1:#A78BFF"><li>New phones need your approval on the PC first</li><li>Watch her answer appear as it's checked</li><li>The same pages and look as the desktop app</li></ul>
     </div>
     <div class="link-phones">
-      {% include screen.html device="phone" app="allura" ui="phone-loading" label="Allura Link starting up" class="reveal" %}
-      {% include screen.html device="phone" app="allura" ui="phone" label="Allura Link chat" class="reveal" %}
+      {% include screen.html device="phone" app="allura" real="phone-signin" label="Allura Link sign-in" class="reveal" %}
+      {% include screen.html device="phone" app="allura" real="phone-chat" label="Allura Link chat" class="reveal" %}
     </div>
   </div>
 </section>
@@ -107,7 +107,11 @@ tools:
       <h2>Seven looks. <em>All of them her.</em></h2>
       <p>Allura Violet, Midnight, OLED and Neon in the dark, plus Allura Light, Midnight Light and White OLED. Pick one on your PC and your phone follows.</p>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html app="allura" ui="themes" label="Allura themes" %}</div>
+    <div class="feature-media al-theme-stack reveal" data-grow>
+      {% include screen.html app="allura" real="desk-chat-light" theme="Allura Light" label="Allura in Allura Light" class="al-ts-1" %}
+      {% include screen.html app="allura" real="desk-chat-midnight" theme="Midnight" label="Allura in Midnight" class="al-ts-2" %}
+      {% include screen.html app="allura" real="desk-chat-neon" theme="Neon" label="Allura in Neon" class="al-ts-3" %}
+    </div>
   </div>
 </section>
 

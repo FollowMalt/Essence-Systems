@@ -1,0 +1,38 @@
+{%- comment -%}
+  Allura as she really looks. Her screens are her REAL app (allura/phone, unchanged from her look kit):
+  screenshots made by tools/allura-screens.js, or the live app in a frame. The window around the desktop
+  screens is rebuilt from her Windows app's QML (title bar, status, window buttons, glass panel).
+    {% include allura-real.html shot="desk-chat" %}                       desktop, screenshot
+    {% include allura-real.html live="screen=chat&play=1" %}              desktop, live app (one or two per page)
+    {% include allura-real.html shot="desk-chat-neon" theme="Neon" %}     another theme (the shot must match)
+    {% include allura-real.html shot="phone-chat" %}                      phone screenshot (use device="phone" on screen.html)
+{%- endcomment -%}
+{%- assign th = include.theme | default: "" -%}
+{%- assign slug = th | downcase | replace: " ", "-" -%}
+{%- if include.shot contains "phone-" -%}
+<img class="alr-phone" src="{{ '/assets/img/allura/real/' | append: include.shot | append: '.jpg' | relative_url }}" alt="" loading="lazy">
+{%- else -%}
+{%- assign logo = '/assets/img/allura/themes/allura_logo_flat.svg' -%}
+{%- if slug != "" -%}{%- assign logo = '/assets/img/allura/themes/' | append: slug | append: '/allura_logo_flat.svg' -%}{%- endif -%}
+{%- if slug == "neon" -%}{%- assign logo = '/assets/img/allura/themes/neon/allura_logo_neon.svg' -%}{%- endif -%}
+{%- if slug == "midnight" or slug == "midnight-light" or slug == "white-oled" or slug == "allura-light" or slug == "neon" -%}{%- else -%}{%- assign logo = '/assets/img/allura/themes/allura_logo_flat.svg' -%}{%- endif -%}
+<div class="alr{% if slug != '' %} alr-th-{{ slug }}{% endif %}{% if slug == 'neon' %} alr-neon{% endif %}" data-astra-ui aria-hidden="true">
+  <div class="alr-canvas">
+    <div class="alr-amb"></div>
+    <div class="alr-title">
+      <img src="{{ logo | relative_url }}" alt=""><b>Allura</b><span class="alr-st"><i>●</i>Ready</span>
+      <span class="alr-tag">LOCAL • EXPERIMENTAL</span>
+      <span class="alr-wb"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span>
+      <span class="alr-wb"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>
+      <span class="alr-wb x"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span>
+    </div>
+    <div class="alr-panel">
+      {%- if include.live -%}
+      <iframe class="alr-screen" data-alr-live="{{ '/allura/phone/index.html' | relative_url }}?{{ include.live }}{% if th != '' %}&amp;theme={{ th | url_encode }}{% endif %}" title="Allura, live preview with sample chats" tabindex="-1"></iframe>
+      {%- else -%}
+      <img class="alr-screen" src="{{ '/assets/img/allura/real/' | append: include.shot | append: '.jpg' | relative_url }}" alt="" loading="lazy">
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+{%- endif -%}
