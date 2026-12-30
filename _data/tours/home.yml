@@ -7,14 +7,14 @@ steps:
   - eyebrow: "Astra · For Windows"
     headline: "Your music. <em>Every device.</em>"
     text: "A music player and library manager for the songs you own. Your computer, your phone, your Walkman or iPod. No account, no ads."
-    ui: home
+    src: /assets/img/astra/real/desktop-08-home-playing.jpg
     bg: "radial-gradient(70% 60% at 50% 100%, #3b1f7a, transparent 70%), radial-gradient(50% 50% at 15% 20%, #1d1450, transparent), #05060d"
     callouts:
       - { text: "Your library at a glance", x: "40%", y: "17%", c: "#cdb6ff" }
   - eyebrow: "Astra"
     headline: "Bring it with you, <em>anywhere.</em>"
     text: "Stream your whole library to your phone over your own private network, and keep your players synced."
-    ui: nowplaying
+    src: /assets/img/astra/real/desktop-09-now-playing.jpg
     bg: "radial-gradient(70% 70% at 50% 90%, #0f6b78, transparent 70%), #04080d"
     callouts:
       - { text: "Glows in the song's colors", x: "40%", y: "30%", c: "#48D7D0" }

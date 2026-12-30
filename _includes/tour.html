@@ -16,7 +16,7 @@
       <div class="tour-device">
         <div class="device-screen">
           {% for s in t.steps %}<div class="tour-screen" style="--z: {{ s.z | default: 1 }}; --x: {{ s.x | default: '0%' }}; --y: {{ s.y | default: '0%' }}">
-            {%- if s.app == "allura" and s.real -%}{% include allura-real.html shot=s.real %}{%- elsif s.app == "allura" -%}{% include allura-ui.html view=s.ui %}{%- else -%}{% include astra-ui.html view=s.ui %}{%- endif -%}
+            {%- if s.src -%}<img class="tour-shot" src="{{ s.src | relative_url }}" alt="" loading="lazy">{%- elsif s.app == "allura" and s.real -%}{% include allura-real.html shot=s.real %}{%- elsif s.app == "allura" -%}{% include allura-ui.html view=s.ui %}{%- else -%}{% include astra-ui.html view=s.ui %}{%- endif -%}
           </div>{% endfor %}
         </div>
         {% for s in t.steps %}{% assign si = forloop.index0 %}{% for c in s.callouts %}<span class="callout" data-step="{{ si }}" style="--cx: {{ c.x }}; --cy: {{ c.y }}; --cc: {{ c.c | default: t.c1 }}">{{ c.text }}</span>{% endfor %}{% endfor %}

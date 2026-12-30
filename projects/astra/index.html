@@ -5,7 +5,8 @@ description: Astra is a music player and library manager for Windows that turns 
 body_class: product-astra
 styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
 ---
-<!-- Every app screen here is an HTML rebuild (_includes/astra-ui.html) with made-up music. Swap ui="..." for src="..." to use a real screenshot. -->
+<!-- App screens are real Astra screenshots (assets/img/astra/real, made by tools/astra-screens.py from Astra's look package, made-up music).
+     Smart Library, Devices, Rewind and the living-theme switcher still use the HTML rebuild (_includes/astra-ui.html): the package has no computer screenshots of those. -->
 {% include tour.html tour=site.data.tours.astra %}
 
 <section class="section astra-intro">
@@ -68,7 +69,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p>Browse by song or album, jump with the A–Z index, and search everything at once. Every album card picks up the colors of its cover.</p>
       <ul class="feature-points"><li>Best-quality copy kept, duplicates skipped</li><li>Covers found for you</li><li>Your original files are never changed</li></ul>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html ui="songs" label="Astra song list" %}</div>
+    <div class="feature-media reveal" data-grow>{% include screen.html src="/assets/img/astra/real/desktop-02-songs.jpg" label="Astra song list" %}</div>
   </div>
 </section>
 
@@ -80,7 +81,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p>Each artist page opens with a big header in the artist's colors, then the full discography from your library: albums, EPs, singles, compilations, deluxe editions and soundtracks. Below that, every song you have and the artists they've worked with.</p>
       <ul class="feature-points"><li>Play or shuffle the whole artist</li><li>Collaborators link to their own pages</li><li>Artist photos looked up by name only</li></ul>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html ui="artist" label="Astra artist page" %}</div>
+    <div class="feature-media reveal" data-grow>{% include screen.html src="/assets/img/astra/real/desktop-04-artists.jpg" label="Astra artists" %}</div>
   </div>
 </section>
 
@@ -92,7 +93,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p>Build and reorder your own playlists, or let Astra Playlists put together your top songs, recently added, rediscoveries and artist mixes, updated as you listen. New in 1.2: give any playlist its own picture, from a photo or the camera, and its own color. Since 1.2.2 you can make a cover right in Astra: lay out your photos as one, two, four, nine or a collage, tint it a color, put the name on it, and draw on it.</p>
       <ul class="feature-points"><li>Make your own cover and doodle on it</li><li>Import from Spotify and Apple Music, or .txt and .m3u files on the phone</li><li>Songs matched even when they're named a bit differently, with a preview first</li><li>Sync any playlist to your players</li></ul>
     </div>
-    <div class="feature-media feature-media--combo reveal" data-grow>{% include screen.html ui="playlists" label="Astra playlists" %}{% include screen.html device="phone" ui="phone-cover" label="Making a playlist cover on the phone" %}</div>
+    <div class="feature-media feature-media--combo reveal" data-grow>{% include screen.html src="/assets/img/astra/real/desktop-05-playlists.jpg" label="Astra playlists" %}{% include screen.html device="phone" src="/assets/img/astra/real/phone-05-playlist.jpg" label="A playlist on the phone" %}</div>
   </div>
 </section>
 
@@ -104,7 +105,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p>Now Playing fills the screen with the colors of whatever's on, with a studio-style level meter under the cover. Click it and the new EQ opens right over the artwork. Turn to Up Next, or to timed lyrics that follow along line by line.</p>
       <ul class="feature-points"><li>A 10-band EQ with presets</li><li>One tidy row of buttons; each one cycles through its choices</li><li>Lyrics running early or late? Nudge them sooner or later</li></ul>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html ui="eq" label="Astra Now Playing with the EQ open" %}</div>
+    <div class="feature-media reveal" data-grow>{% include screen.html src="/assets/img/astra/real/desktop-09-now-playing.jpg" label="Astra Now Playing" %}</div>
   </div>
 </section>
 
@@ -116,7 +117,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p>Every playlist and every Astra mix is a station on the FM dial, playing all day in that day's shuffle. Tune in and you join mid-song, right where the station is. Skip and you change station.</p>
       <ul class="feature-points"><li>Your computer, phone and TV hear the same song at the same second</li><li>On the phone, a little static between stations</li><li>Stations keep their spot on the dial</li></ul>
     </div>
-    <div class="feature-media feature-media--combo reveal" data-grow>{% include screen.html ui="radio" label="Astra Radio" %}{% include screen.html device="phone" ui="phone-radio" label="Astra Radio on the phone" %}</div>
+    <div class="feature-media feature-media--combo reveal" data-grow>{% include screen.html src="/assets/img/astra/real/desktop-10-radio.jpg" label="Astra Radio" %}{% include screen.html device="phone" src="/assets/img/astra/real/phone-09-radio.jpg" label="Astra Radio on the phone" %}</div>
   </div>
 </section>
 
@@ -163,9 +164,9 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p class="lede reveal">The phone page streams your whole library over your own private network, now with HLS streaming so songs start faster and hold up better on a weak signal. The next 15 minutes of music load ahead, so skips are instant and dead spots don't stop the music, and Auto quality switches to a lighter copy on a weak signal. Browse, play, tune in to Astra Radio, add songs from your phone and review Smart Library. On a Fire TV, Astra TV plays with the remote. Astra for iPhone and iPad is on its way.</p>
     </div>
     <div class="anywhere-row">
-      {% include screen.html device="phone" ui="phone-settings" label="Astra phone playback settings" class="reveal" %}
-      {% include screen.html device="tv" ui="tv" label="Astra TV" class="reveal" %}
-      {% include screen.html device="phone" ui="phone-lyrics" label="Astra phone lyrics" class="reveal" %}
+      {% include screen.html device="phone" src="/assets/img/astra/real/phone-06-album.jpg" label="An album in Astra on the phone" class="reveal" %}
+      {% include screen.html device="tv" src="/assets/img/astra/real/tv-01-home.jpg" label="Astra on the TV" class="reveal" %}
+      {% include screen.html device="phone" src="/assets/img/astra/real/phone-04-playlists.jpg" label="Astra playlists on the phone" class="reveal" %}
     </div>
   </div>
 </section>

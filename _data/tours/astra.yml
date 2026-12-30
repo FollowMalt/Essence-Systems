@@ -7,7 +7,7 @@ steps:
   - eyebrow: "01 · One master library"
     headline: "Every song you own, <em>finally together.</em>"
     text: "Import files, folders or CDs. Astra keeps the best-quality copy, skips duplicates and never touches your originals."
-    ui: albums
+    src: /assets/img/astra/real/desktop-03-albums.jpg
     bg: "radial-gradient(70% 60% at 50% 100%, #3b1f7a, transparent 70%), radial-gradient(50% 50% at 15% 20%, #1d1450, transparent), #05060d"
     callouts:
       - { text: "Covers found for you", x: "30%", y: "28%" }
@@ -15,11 +15,11 @@ steps:
   - eyebrow: "02 · Artist pages"
     headline: "Every artist gets <em>a home of their own.</em>"
     text: "A full discography grouped into albums, EPs and singles, every song you have, and the artists they've worked with, all colored from their artwork."
-    ui: artist
+    src: /assets/img/astra/real/desktop-04-artists.jpg
     bg: "radial-gradient(70% 60% at 50% 100%, #0f5a78, transparent 70%), radial-gradient(40% 40% at 85% 15%, #2a2470, transparent), #04070d"
     callouts:
-      - { text: "Albums · EPs · Singles", x: "30%", y: "52%", c: "#48D7D0" }
-      - { text: "Collaborators", x: "84%", y: "72%", c: "#48D7D0" }
+      - { text: "Colored from their artwork", x: "36%", y: "34%", c: "#48D7D0" }
+      - { text: "Every artist you own", x: "80%", y: "74%", c: "#48D7D0" }
   - eyebrow: "03 · Smart Library"
     headline: "It tidies up. <em>You stay in charge.</em>"
     text: "Missing info, wrong albums, duplicates and covers, all found and shown with evidence. Nothing changes until you press Apply."
@@ -34,15 +34,15 @@ steps:
   - eyebrow: "04 · Now Playing"
     headline: "A player that <em>glows with the song.</em>"
     text: "Crossfade, volume leveling, a sleep timer, timed lyrics and now a 10-band EQ, wrapped in the colors of whatever's playing."
-    ui: lyrics
+    src: /assets/img/astra/real/desktop-09-now-playing.jpg
     bg: "radial-gradient(70% 70% at 50% 90%, #0f6b78, transparent 70%), radial-gradient(40% 40% at 10% 10%, #1b3a6b, transparent), #04080d"
     callouts:
-      - { text: "Crossfade 3–12 s", x: "26%", y: "86%", c: "#48D7D0" }
-      - { text: "Lyrics that follow along", x: "82%", y: "14%", c: "#48D7D0" }
+      - { text: "Crossfade, autoplay, visualizer", x: "18%", y: "84%", c: "#48D7D0" }
+      - { text: "Up Next and timed lyrics", x: "78%", y: "14%", c: "#48D7D0" }
   - eyebrow: "05 · Astra Radio · New"
     headline: "Your playlists, <em>on the air.</em>"
     text: "Every playlist is a station on the FM dial, playing all day. Tune in and you join mid-song, on your computer, phone or TV."
-    ui: radio
+    src: /assets/img/astra/real/desktop-10-radio.jpg
     bg: "radial-gradient(70% 60% at 50% 100%, #6b3a0f, transparent 70%), radial-gradient(40% 40% at 85% 15%, #3a1b5f, transparent), #07050d"
     callouts:
       - { text: "Tune in mid-song", x: "60%", y: "27%", c: "#ffb347" }
