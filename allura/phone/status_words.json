@@ -1,0 +1,9 @@
+{
+ "starting": "Starting Allura",
+ "ace": "Connecting to ACE",
+ "model": "Loading the language model",
+ "warmup": "Warming up",
+ "link": "Connecting to your PC",
+ "ready": "Ready",
+ "failed": "Allura couldn't start"
+}

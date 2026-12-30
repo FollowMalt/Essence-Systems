@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" width="600" height="480">
+  <title>Allura mark: glow</title>
+  <defs>
+    <radialGradient id="armGrad" cx="0.447" cy="0.546" r="0.55">
+      <stop offset="0" stop-color="#EDE4FF"/><stop offset="0.35" stop-color="#C9B4FF"/>
+      <stop offset="0.7" stop-color="#9A7BFF"/><stop offset="1" stop-color="#7656F0"/>
+    </radialGradient>
+    <linearGradient id="bandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C9B4FF"/><stop offset="1" stop-color="#4A2BB8"/>
+    </linearGradient>
+    <radialGradient id="coreGrad"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9B4FF"/></radialGradient>
+    <linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4A2BB8"/><stop offset="0.45" stop-color="#9A7BFF"/>
+      <stop offset="0.85" stop-color="#C9B4FF"/><stop offset="1" stop-color="#EDE4FF"/>
+    </linearGradient>
+    <radialGradient id="starGrad"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.45" stop-color="#EDE4FF"/>
+      <stop offset="1" stop-color="#9A7BFF"/></radialGradient>
+    <radialGradient id="glowGrad" cx="0.45" cy="0.55" r="0.5">
+      <stop offset="0" stop-color="#9A7BFF" stop-opacity="0.55"/><stop offset="0.55" stop-color="#7656F0" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#4A2BB8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g>
+    <ellipse cx="308.0" cy="282.0" rx="290" ry="235" fill="url(#glowGrad)"/>
+  </g>
+</svg>

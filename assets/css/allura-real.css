@@ -1,0 +1,37 @@
+/* ALLURA, REAL — the frame of Allura's Windows app (rebuilt from her QML: Main.qml, TitleBar.qml, WindowButton.qml),
+   holding her real screens (screenshots from allura/phone, or the live app). Colours are her tokens (look/tokens.json, kit 0.2.100).
+   Canvas is 1280x800, scaled by essence.js like the other app rebuilds. */
+.alr { --gradientTop: #1C1336; --gradientMid: #130E25; --gradientBottom: #0A0812; --shell: #0B0914; --panel: #161227; --panelBorder: #3A2C66; --text: #F5F2FF; --textMuted: #A497CC; --textSoft: #E6DEFF; --success: #7EE0A8; --accentBright: #A78BFF; --accentSoft: #CDBBFF; --danger: #FF6B85; --surface: #1D1733; --glow: #8C6CFF4D; --ambient1: #C46BFF; --ambient2: #5B7CFF; }
+.alr.alr-th-midnight { --gradientTop: #121A3A; --gradientMid: #0D1329; --gradientBottom: #060810; --shell: #070912; --panel: #10152A; --panelBorder: #2C3A72; --text: #F2F4FF; --textMuted: #8F98C9; --textSoft: #E0E5FF; --success: #7EE0A8; --accentBright: #8FA0FF; --accentSoft: #BAC4FF; --danger: #FF6B85; --surface: #161D38; --glow: #6F82FF4D; --ambient1: #6B8CFF; --ambient2: #4FC3FF; }
+.alr.alr-th-oled { --gradientTop: #0B0716; --gradientMid: #000000; --gradientBottom: #000000; --shell: #000000; --panel: #050308; --panelBorder: #2A2048; --text: #F5F2FF; --textMuted: #9C90C4; --textSoft: #E6DEFF; --success: #7EE0A8; --accentBright: #A78BFF; --accentSoft: #CDBBFF; --danger: #FF6B85; --surface: #120E1E; --glow: #8C6CFF33; --ambient1: #A85BFF; --ambient2: #4B63E0; }
+.alr.alr-th-allura-light { --gradientTop: #ECE3FF; --gradientMid: #F6F2FF; --gradientBottom: #E3F8F5; --shell: #F7F4FF; --panel: #FFFFFF; --panelBorder: #D9CCFF; --text: #2A2140; --textMuted: #7A70A0; --textSoft: #3D3358; --success: #23A06A; --accentBright: #6E4FD8; --accentSoft: #7A5CE0; --danger: #D9435C; --surface: #F3EEFF; --glow: #8B6CF040; --ambient1: #C9A8FF; --ambient2: #7FE3D6; }
+.alr.alr-th-midnight-light { --gradientTop: #DAF2FB; --gradientMid: #F2FAFD; --gradientBottom: #E0F7F3; --shell: #F3FAFD; --panel: #FFFFFF; --panelBorder: #BFE3EF; --text: #15303A; --textMuted: #5F8590; --textSoft: #24444F; --success: #23A06A; --accentBright: #1C93AF; --accentSoft: #2A9FBA; --danger: #D9435C; --surface: #EDF7FB; --glow: #36B2CC40; --ambient1: #8FD8F5; --ambient2: #7FE8DA; }
+.alr.alr-th-white-oled { --gradientTop: #F7F3FF; --gradientMid: #FFFFFF; --gradientBottom: #FFFFFF; --shell: #FFFFFF; --panel: #FFFFFF; --panelBorder: #E4DAFF; --text: #1E1830; --textMuted: #8A80A8; --textSoft: #352C4D; --success: #23A06A; --accentBright: #8466E8; --accentSoft: #8E72EC; --danger: #D9435C; --surface: #FAF8FF; --glow: #A58BF533; --ambient1: #D9C8FF; --ambient2: #E6DCFF; }
+.alr.alr-th-neon { --gradientTop: #1A0633; --gradientMid: #0D031C; --gradientBottom: #05010B; --shell: #07020F; --panel: #0E0520; --panelBorder: #9D4EDD; --text: #F7EEFF; --textMuted: #B79AD9; --textSoft: #EBDDFF; --success: #5CFFB0; --accentBright: #D08CFF; --accentSoft: #E2B8FF; --danger: #FF4F8B; --surface: #160A2E; --glow: #B44CFF66; --ambient1: #B44CFF; --ambient2: #FF4FD8; }
+
+.alr { position: absolute; inset: 0; overflow: hidden; background: transparent; container-type: size; }
+.alr-canvas { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; transform: scale(var(--ax-s, .5));
+  border-radius: 15px; overflow: hidden; background: linear-gradient(180deg, var(--gradientTop), var(--gradientMid) 50%, var(--gradientBottom));
+  font: 400 15px/1.4 "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif; color: var(--text); text-align: left; }
+.alr-amb { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(40% 45% at 12% 8%, color-mix(in srgb, var(--ambient1) 26%, transparent), transparent 70%),
+              radial-gradient(38% 40% at 92% 96%, color-mix(in srgb, var(--ambient2) 22%, transparent), transparent 70%); }
+.alr-title { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 20px; }
+.alr-title img { width: 42px; height: 33px; object-fit: contain; }
+.alr-title b { font-size: 22px; font-weight: 700; color: var(--text); }
+.alr-st { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--textMuted); }
+.alr-st i { font-style: normal; font-size: 11px; color: var(--success); }
+.alr-tag { margin-left: auto; font-size: 10px; letter-spacing: 1.5px; color: var(--textMuted); opacity: .7; padding-right: 8px; }
+.alr-wb { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--surface) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accentBright) 55%, transparent); color: var(--textSoft); }
+.alr-wb + .alr-wb { margin-left: -2px; }
+.alr-wb.x { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.alr-wb svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.alr-panel { position: absolute; left: 25px; top: 40px; width: 1230px; height: 720px; border-radius: 24px; overflow: hidden;
+  background: color-mix(in srgb, var(--panel) 66%, transparent); border: 1.5px solid color-mix(in srgb, var(--panelBorder) 85%, transparent); }
+.alr-panel::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, #ffffff0b, transparent 25%); }
+.alr-screen { position: absolute; left: 25px; top: 25px; width: 1180px; height: 670px; border: 0; display: block; object-fit: cover; object-position: top; background: transparent; }
+.alr-neon .alr-title b { color: #fff; text-shadow: 0 0 6px var(--accentBright), 0 0 18px var(--accentBright); }
+/* Phone: her real phone app, as a screenshot in the site's phone frame */
+.alr-phone { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.alr iframe.alr-screen { pointer-events: none; }

@@ -188,3 +188,13 @@ document.querySelectorAll("[data-theme-switch]").forEach((group) => {
     section.querySelectorAll("[data-note]").forEach((n) => { n.hidden = n.dataset.note !== t; });
   });
 });
+
+/* Allura's live app frames (_includes/allura-real.html): load when close to the screen */
+const alrLive = document.querySelectorAll("iframe[data-alr-live]");
+if (alrLive.length) {
+  const go = (f) => { f.src = f.dataset.alrLive + (reduceMotion ? "&motion=0" : ""); };
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); go(e.target); } }), { rootMargin: "300px" });
+    alrLive.forEach((f) => io.observe(f));
+  } else alrLive.forEach(go);
+}

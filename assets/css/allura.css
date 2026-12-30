@@ -96,3 +96,11 @@
 .product-allura .statement p[data-words] { font-family: "Cormorant Garamond", var(--font-display); font-weight: 600; }
 .al-em { -webkit-box-decoration-break: clone; box-decoration-break: clone; padding-right: .08em; }
 @media (max-width: 600px) { .allura-badge { font-size: 11px; letter-spacing: .08em; } }
+
+/* Themes: her real chat in three themes, fanned */
+.al-theme-stack { position: relative; aspect-ratio: 16 / 12.4; }
+.al-theme-stack .device { position: absolute; width: 78%; margin: 0; }
+.al-theme-stack .al-ts-1 { left: 0; top: 0; z-index: 1; }
+.al-theme-stack .al-ts-2 { left: 11%; top: 13%; z-index: 2; }
+.al-theme-stack .al-ts-3 { left: 22%; top: 26%; z-index: 3; }
+.al-theme-stack .device-screen { border-color: #3A2C66; }
