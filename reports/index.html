@@ -1,0 +1,94 @@
+---
+layout: null
+permalink: /reports/
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Reports | {{ site.title }}</title>
+  <meta name="theme-color" content="#07110D">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/css/essence.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/reports.css' | relative_url }}">
+</head>
+<body class="rp">
+  <header class="rp-top">
+    <div class="rp-top__inner">
+      <a class="rp-brand" href="{{ '/' | relative_url }}"><span class="wordmark">ESSENCE</span><span class="rp-brand__tag">Reports</span></a>
+
+      <form class="rp-login" id="login" autocomplete="on">
+        <label class="sr-only" for="password">Password</label>
+        <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required>
+        <button class="rp-btn rp-btn--gold" type="submit">Log in</button>
+      </form>
+
+      <div class="rp-session" id="session" hidden>
+        <button class="rp-btn" id="refresh" type="button" title="Check for new reports">Refresh</button>
+        <button class="rp-btn" id="keys" type="button" title="Let other projects read the reports">Project keys</button>
+        <button class="rp-btn" id="export" type="button" title="Download every report as a file">Download all</button>
+        <button class="rp-btn" id="logout" type="button">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="rp-main" id="main">
+    <section class="rp-hello" id="hello">
+      <p class="eyebrow">Private</p>
+      <h1>Astra and Allura reports</h1>
+      <p class="muted" id="hello-text">Log in at the top to read what people sent from the report buttons.</p>
+      <p class="rp-error" id="login-error" role="alert" hidden></p>
+    </section>
+
+    <section id="app" hidden>
+      <div class="rp-stats" id="stats"></div>
+
+      <div class="rp-bar">
+        <div class="rp-tabs" role="tablist">
+          <button role="tab" class="is-on" data-view="issues" aria-selected="true">Issues</button>
+          <button role="tab" data-view="reports" aria-selected="false">Every report</button>
+        </div>
+        <div class="rp-filters">
+          <div class="rp-seg" id="f-app">
+            <button data-v="" class="is-on">All</button>
+            <button data-v="astra" class="astra">Astra</button>
+            <button data-v="allura" class="allura">Allura</button>
+            <button data-v="launcher" class="launcher">Launcher</button>
+          </div>
+          <select id="f-status" aria-label="Status">
+            <option value="open">Open</option>
+            <option value="fixed">Fixed</option>
+            <option value="ignored">Ignored</option>
+            <option value="all">All</option>
+          </select>
+          <select id="f-sort" aria-label="Sort">
+            <option value="recent">Newest activity</option>
+            <option value="count">Most reported</option>
+          </select>
+          <input type="search" id="f-q" placeholder="Search" aria-label="Search">
+        </div>
+      </div>
+
+      <div id="issues-view"></div>
+      <div id="reports-view" hidden></div>
+    </section>
+  </main>
+
+  <aside class="rp-drawer" id="drawer" aria-hidden="true">
+    <div class="rp-drawer__scrim" data-close></div>
+    <div class="rp-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="d-title">
+      <button class="rp-drawer__x" data-close aria-label="Close">×</button>
+      <div id="drawer-body"></div>
+    </div>
+  </aside>
+
+  <script>
+    window.REPORTS_API = {{ site.reports_api_url | strip | jsonify }};
+  </script>
+  <script src="{{ '/assets/js/reports.js' | relative_url }}" defer></script>
+</body>
+</html>

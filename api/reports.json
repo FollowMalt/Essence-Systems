@@ -1,0 +1,20 @@
+---
+layout: null
+permalink: /api/reports.json
+---
+{% assign base = site.reports_api_url | strip %}{
+  "service": "essence-reports",
+  "enabled": {% if base != "" %}true{% else %}false{% endif %},
+  "submit_url": {% if base != "" %}{{ base | append: "/report" | jsonify }}{% else %}null{% endif %},
+  "method": "POST",
+  "content_type": "application/json",
+  "fields": {
+    "app": "astra, allura or launcher (required)",
+    "message": "what the person wrote, up to 5000 characters (required)",
+    "type": "bug, idea, question or other (optional, default bug)",
+    "version": "app version, e.g. 1.2.4 (optional)",
+    "platform": "e.g. Windows 11, Android 15 (optional)",
+    "contact": "how to reach the person, only if they chose to give it (optional)",
+    "extra": "anything else as text or JSON, e.g. the screen they were on or recent log lines, up to 20000 characters (optional)"
+  }
+}

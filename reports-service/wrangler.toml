@@ -1,0 +1,25 @@
+# Essence reports service (Cloudflare Worker). See README.md for setup.
+name = "essence-reports"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "essence-reports"
+# No database_id needed: Cloudflare creates the database on the first deploy.
+
+# Free AI summaries from Cloudflare Workers AI. Delete these two lines to turn them off.
+[ai]
+binding = "AI"
+
+[vars]
+# Sites allowed to open the private reports page.
+ALLOWED_ORIGINS = "https://followmalt.github.io,http://localhost:4000,http://127.0.0.1:4000"
+# Workers AI model for summaries. Any text model from developers.cloudflare.com/workers-ai/models works.
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+# Most reports one computer can send in an hour.
+MAX_REPORTS_PER_HOUR = "20"
+
+# Secrets (set with "npx wrangler secret put NAME", never written here):
+#   ADMIN_PASSWORD   the password for the reports page (required)
+#   NOTIFY_WEBHOOK   optional: a Discord webhook or ntfy.sh topic URL that pings you on new reports

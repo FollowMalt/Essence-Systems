@@ -19,7 +19,7 @@ defaults:
   - scope: { path: "" }
     values: { layout: page }
 
-exclude: [README.md, allura/README.md, Gemfile, Gemfile.lock, vendor]
+exclude: [README.md, allura/README.md, Gemfile, Gemfile.lock, vendor, reports-service]
 
 # Version numbers below are the fallback: the site switches them to the newest GitHub release by itself.
 # The Essence Launcher download. Put the file's link here and every Download button goes live.
@@ -31,3 +31,8 @@ launcher_report_button: false
 # the launcher is the one download. Old link: https://github.com/FollowMalt/Essence-Systems/releases/download/astra-latest/Astra-Setup.zip
 astra_download_url: ""
 astra_version: "1.2.5"
+
+# Feedback reports from Astra and Allura. Paste the reports service address here after
+# deploying it (see reports-service/README.md), e.g. https://essence-reports.yourname.workers.dev (no slash at the end)
+# Apps read it from /api/reports.json, and the private page /reports/ uses it.
+reports_api_url: "https://essence-reports.jonbullock2017.workers.dev"
