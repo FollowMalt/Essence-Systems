@@ -10,6 +10,8 @@ Create a file in `_updates/` named `YYYY-MM-DD-short-name.md`:
 ---
 title: Astra library view
 project: astra            # essence, astra or allura (see _data/projects.yml)
+also: allura              # optional: show it under these filters too (space between names)
+release: astra-v1.2.4     # optional: releases this post covers, so they don't get an automatic card
 date: 2026-11-10
 image: /assets/img/updates/library.png   # optional
 ---

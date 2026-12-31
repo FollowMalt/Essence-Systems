@@ -97,7 +97,7 @@ filters.forEach((btn) => {
     const value = btn.dataset.filter;
     filters.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     document.querySelectorAll(".timeline .update").forEach((u) => {
-      u.classList.toggle("is-hidden", value !== "all" && u.dataset.project !== value);
+      u.classList.toggle("is-hidden", value !== "all" && !u.dataset.project.split(" ").includes(value));
     });
   });
 });

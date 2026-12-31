@@ -122,7 +122,7 @@
       // Keep the active project filter.
       const active = document.querySelector('[data-filter][aria-pressed="true"]');
       const f = active ? active.dataset.filter : "all";
-      list.querySelectorAll(".update").forEach((u) => u.classList.toggle("is-hidden", f !== "all" && u.dataset.project !== f));
+      list.querySelectorAll(".update").forEach((u) => u.classList.toggle("is-hidden", f !== "all" && !u.dataset.project.split(" ").includes(f)));
 
       // Short lists (the home page) keep their length.
       const limit = Number(list.dataset.limit || 0);
