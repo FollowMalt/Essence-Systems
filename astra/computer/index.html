@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<meta name="robots" content="noindex">
+<title>Astra on the computer</title>
+<link rel="stylesheet" href="computer.css">
+<script src="../preview/sample.js"></script><script src="../preview/demo.js"></script>
+</head>
+<body>
+<!-- Astra's Windows app, rebuilt for the browser at its real size (1440 x 900). The real one is made with Qt, which a browser
+     can't run, so sizes, colors and words here are copied from its QML files. The moving backgrounds are its own code
+     (scenes.js, copied by tools/astra-app.py). Open with ?view=smart&theme=retro and so on. -->
+<div id="scene" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+<div id="strip" aria-hidden="true"><b>ASTRA</b><i></i><i></i><i></i></div>
+<aside id="side">
+  <div class="brand"><span>✦</span><div><b>Astra</b><small>MUSIC &nbsp;·&nbsp; PLAYERS</small></div></div>
+  <nav id="nav"></nav>
+  <div class="foot"><button data-act="activity"><i>✓</i>Activity<em id="act">idle</em></button><button data-act="report"><i>⚑</i>Report</button><small>CORE ONLINE</small></div>
+</aside>
+<main id="main"></main>
+<section id="over" hidden></section>
+<footer id="bar"></footer>
+<div id="toast" role="status"></div>
+<audio id="audio" preload="none"></audio>
+<script src="scenes.js"></script>
+<script src="computer.js"></script>
+</body>
+</html>

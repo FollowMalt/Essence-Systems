@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="../preview/sample.js"></script><script src="../preview/demo.js"></script>
+<title>Astra TV</title>
+<!--
+  ui/phone/tv.html -- Astra on the TV (a Fire TV's Silk browser, over Tailscale).
+
+  Made for the TV remote: the arrows move between things, the middle button picks,
+  Back goes back, and play/pause, fast-forward and rewind control the music.
+  Music plays through the TV, or the TV can show and control what the computer is
+  playing. Same sign-in code and library as the phone page; read-only except for
+  listening history.
+-->
+<style>
+:root {
+  --bg: #05060d; --card: #0e1020; --card2: #161a31; --line: #262b4f;
+  --text: #f3f1ff; --muted: #a3a6c4; --faint: #6d7092; --accent: #b58cff; --glow: #9b5cff;
+  --font: "Poppins", system-ui, "Segoe UI", Roboto, sans-serif;
+}
+/* everything is sized from the screen width, so it looks the same on any TV */
+html { font-size: calc(100vw / 96); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+body { min-height: 100vh; overflow-x: hidden; }
+body.np-open { overflow: hidden; }
+body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(70% 60% at 15% 10%, color-mix(in srgb, var(--tint, var(--glow)) 26%, transparent), transparent 70%),
+              radial-gradient(60% 60% at 100% 100%, color-mix(in srgb, var(--tint, var(--glow)) 14%, transparent), transparent 70%);
+  transition: background .8s ease; }
+button { font: inherit; color: inherit; }
+img { display: block; }
+
+/* ---- what has the remote's focus: it grows and glows */
+[data-f] { outline: none; transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s ease, background .18s ease; }
+[data-f]:focus, [data-f]:hover { transform: scale(1.06); box-shadow: 0 0 0 .3rem var(--text), 0 0 3rem color-mix(in srgb, var(--tint, var(--accent)) 60%, transparent); z-index: 2; }
+.row[data-f]:focus, .rail-i[data-f]:focus, .row[data-f]:hover, .rail-i[data-f]:hover { transform: scale(1.02); }
+
+/* ---- layout: the rail on the left, the page on the right, the playing bar at the bottom */
+/* the page itself scrolls (Silk's pointer scrolls it at the screen edge); the rail stays put */
+#app { position: relative; z-index: 1; }
+#rail { position: fixed; top: 0; bottom: 0; left: 0; width: 15rem; z-index: 4; padding: 3rem 1.4rem; display: flex; flex-direction: column; gap: .6rem;
+  background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,.15)); }
+.brand { font-size: 2rem; font-weight: 800; letter-spacing: .1em; margin: 0 0 1.6rem 1rem;
+  background: linear-gradient(90deg, #fff, var(--tint, var(--accent))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.rail-i { display: flex; align-items: center; gap: 1rem; padding: .8rem 1.1rem; border-radius: 1rem; border: 0; background: none; text-align: left;
+  font-size: 1.3rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.rail-i svg { width: 1.7rem; height: 1.7rem; flex: none; }
+.rail-i.on { color: var(--text); background: rgba(255,255,255,.07); }
+.rail-i:focus, .rail-i:hover { color: var(--text); background: rgba(255,255,255,.12); }
+.rail-sp { flex: 1; }
+.where { font-size: 1.05rem; color: var(--faint); margin: 0 0 .4rem 1.2rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+#main { margin-left: 15rem; padding: 3rem 3.5rem 10rem 2rem; }
+.seeall { margin-top: 1.4rem; }
+h1 { font-size: 3rem; margin: 0 0 .4rem; font-weight: 800; }
+/* Astra Radio */
+.rface { text-align: center; padding: 2rem 1rem 1.4rem; border-radius: 1.6rem; margin-bottom: 2rem; background: rgba(255,255,255,.04); }
+.rface .freq { font-size: 6rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 2rem rgba(181,140,255,.6); }
+.rface .freq span { font-size: 1.6rem; color: #b58cff; letter-spacing: .3rem; }
+.rface .st { font-size: 1.6rem; font-weight: 700; margin-top: .5rem; }
+.rface .air { color: #a3a6c4; margin-top: .4rem; font-size: 1.2rem; min-height: 1.6rem; }
+.rface .live { color: #ff5a6a; font-weight: 800; letter-spacing: .1rem; }
+.rdial { position: relative; height: 4rem; margin: 1.6rem 2rem .4rem; border-radius: .8rem;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.12) 0 1px, transparent 1px 5%), rgba(255,255,255,.04); }
+.rdial .mk { position: absolute; top: .9rem; width: .9rem; height: .9rem; margin-left: -.45rem; border-radius: 50%; background: #a3a6c4; }
+.rdial .mk.on { background: #b58cff; box-shadow: 0 0 1rem #b58cff; }
+.rdial .needle { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #ff5a6a; box-shadow: 0 0 .8rem #ff5a6a; transition: left .35s; }
+.rlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 1rem; }
+.rst { display: flex; align-items: center; gap: 1.2rem; padding: 1rem 1.3rem; border-radius: 1rem; border: 2px solid transparent;
+  background: rgba(255,255,255,.05); color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.rst .f { font-size: 1.8rem; font-weight: 800; min-width: 5.4rem; color: #a3a6c4; font-variant-numeric: tabular-nums; }
+.rst.on { border-color: #b58cff; } .rst.on .f { color: #b58cff; }
+.rst .n { font-weight: 700; font-size: 1.2rem; } .rst .m { color: #a3a6c4; font-size: 1rem; margin-top: .2rem; }
+h2 { font-size: 1.7rem; margin: 2.4rem 0 1.1rem; font-weight: 700; }
+.sub { color: var(--muted); font-size: 1.4rem; margin: 0 0 1.5rem; }
+
+/* cards in rows and grids */
+.strip, .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 2rem 1.6rem; padding: .6rem; margin: -.6rem; }
+.card { flex: none; width: 15rem; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; border-radius: 1.1rem; }
+.strip .card, .grid .card { width: auto; }
+.card .art { width: 100%; aspect-ratio: 1; border-radius: 1.1rem; overflow: hidden; background: var(--card2); display: grid; place-items: center;
+  font-size: 4rem; color: var(--faint); box-shadow: 0 1rem 2.5rem rgba(0,0,0,.45); }
+.card.round .art { border-radius: 50%; }
+.card .art img { width: 100%; height: 100%; object-fit: cover; }
+.card .art.mosaic { display: grid; grid-template-columns: 1fr 1fr; }
+.card .t { font-size: 1.2rem; font-weight: 700; margin: .9rem .3rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .a { font-size: 1rem; color: var(--muted); margin: .2rem .3rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card:focus, .card:hover { box-shadow: none; }
+.card:focus .art, .card:hover .art { box-shadow: 0 0 0 .3rem var(--text), 0 0 3.5rem color-mix(in srgb, var(--tint, var(--accent)) 65%, transparent); }
+
+/* buttons */
+.btns { display: flex; gap: 1.2rem; margin: 1.6rem 0 .4rem; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: .8rem; padding: 1rem 2rem; border-radius: 99rem; border: 0; cursor: pointer;
+  font-size: 1.4rem; font-weight: 700; background: rgba(255,255,255,.1); color: var(--text); }
+.btn.primary { background: var(--tint, var(--accent)); color: #fff; }
+.btn svg { width: 1.6rem; height: 1.6rem; }
+
+/* album / playlist / artist page */
+.head { display: flex; gap: 3rem; align-items: flex-end; margin-bottom: 2rem; }
+.head .art { width: 16rem; height: 16rem; flex: none; border-radius: 1.4rem; overflow: hidden; background: var(--card2); display: grid; place-items: center;
+  font-size: 6rem; color: var(--faint); box-shadow: 0 2rem 5rem color-mix(in srgb, var(--tint, #000) 45%, rgba(0,0,0,.5)); }
+.head .art.round { border-radius: 50%; }
+.head .art img { width: 100%; height: 100%; object-fit: cover; }
+.head .kind { font-size: 1.1rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.rows { display: flex; flex-direction: column; gap: .4rem; }
+.row { display: grid; grid-template-columns: 3.2rem 4.4rem 1fr 6rem; align-items: center; gap: 1.2rem; padding: .7rem 1.2rem; border-radius: .9rem;
+  border: 0; background: none; text-align: left; cursor: pointer; width: 100%; }
+.row:focus, .row:hover { background: rgba(255,255,255,.1); box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--text) 70%, transparent); }
+.row .n { color: var(--faint); font-size: 1.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+.row .c { width: 4.4rem; height: 4.4rem; border-radius: .6rem; overflow: hidden; background: var(--card2); display: grid; place-items: center; color: var(--faint); }
+.row .c img { width: 100%; height: 100%; object-fit: cover; }
+.row .tt { font-size: 1.35rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .aa { font-size: 1.1rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .d { color: var(--faint); font-size: 1.2rem; text-align: right; font-variant-numeric: tabular-nums; }
+.row.playing .tt { color: var(--tint, var(--accent)); }
+
+/* search */
+.search { width: 100%; font: inherit; font-size: 1.8rem; padding: 1.2rem 1.8rem; border-radius: 1.2rem; border: .2rem solid var(--line);
+  background: rgba(0,0,0,.35); color: var(--text); outline: none; }
+.search:focus { border-color: var(--text); transform: none; }
+
+/* the playing bar along the bottom */
+#bar { position: fixed; left: 17rem; right: 3.5rem; bottom: 1.6rem; z-index: 5; display: none; align-items: center; gap: 1.4rem; padding: 1rem 1.4rem;
+  border-radius: 1.4rem; background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(1.5rem); -webkit-backdrop-filter: blur(1.5rem);
+  box-shadow: 0 1rem 3rem rgba(0,0,0,.5); border: .1rem solid color-mix(in srgb, var(--tint, var(--accent)) 30%, transparent); cursor: pointer; }
+#bar.show { display: flex; }
+#bar .c { width: 4.4rem; height: 4.4rem; border-radius: .7rem; overflow: hidden; background: var(--card2); flex: none; display: grid; place-items: center; }
+#bar .c img { width: 100%; height: 100%; object-fit: cover; }
+#bar .tx { flex: 1; min-width: 0; }
+#bar .tt { font-size: 1.4rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bar .aa { font-size: 1.1rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#bar .hint { font-size: 1.05rem; color: var(--faint); }
+#bar .pr { position: absolute; left: 1.4rem; right: 1.4rem; bottom: .45rem; height: .25rem; border-radius: 1rem; background: rgba(255,255,255,.12); overflow: hidden; }
+#bar .pr i { display: block; height: 100%; width: 0; background: var(--tint, var(--accent)); }
+
+/* ---- Now Playing: the whole screen, lyrics beside the cover */
+#np { position: fixed; inset: 0; z-index: 10; display: none; overflow: hidden; background: var(--bg); }
+#np.show { display: block; animation: npIn .45s cubic-bezier(.16, 1, .3, 1); }
+@keyframes npIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+#np .bg { position: absolute; inset: -25%; background-size: cover; background-position: center; filter: blur(5rem) saturate(1.7) brightness(.5);
+  animation: drift 30s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: scale(1.15) rotate(0); } to { transform: scale(1.4) rotate(9deg) translate(3%, -2%); } }
+#np .wrap { position: relative; height: 100%; display: grid; grid-template-columns: 28rem 1fr; gap: 5rem; padding: 2.4rem 6rem 2rem; }
+#np.nolyr .wrap { grid-template-columns: 1fr; justify-items: center; }
+#np .left { display: flex; flex-direction: column; justify-content: center; }
+#np .cover { width: 22rem; height: 22rem; border-radius: 1.8rem; overflow: hidden; background: var(--card2); display: grid; place-items: center; font-size: 8rem;
+  color: var(--faint); box-shadow: 0 3rem 8rem color-mix(in srgb, var(--tint, #000) 55%, rgba(0,0,0,.4)), 0 0 10rem color-mix(in srgb, var(--tint, #000) 30%, transparent);
+  transition: transform .4s ease; }
+body.paused #np .cover { transform: scale(.94); }
+#np .cover img { width: 100%; height: 100%; object-fit: cover; }
+#np .eq { display: block; width: 19rem; height: 3.4rem; margin-top: 1rem; }
+#np.eqon .cover { width: 19rem; height: 19rem; }      /* room for the EQ on a 16:9 screen */
+#np.eqon .ti { margin-top: 1rem; }
+#np .ti { font-size: 2.2rem; font-weight: 800; margin: 1.6rem 0 .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28rem; }
+#np .ar { font-size: 1.4rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28rem; }
+#np .from { font-size: 1rem; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); font-weight: 700; margin-bottom: 1.2rem; max-width: 28rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#np .prog { width: 28rem; height: .45rem; border-radius: 1rem; background: rgba(255,255,255,.18); margin: 1.4rem 0 .5rem; overflow: hidden; }
+#np .prog i { display: block; height: 100%; width: 0; background: #fff; border-radius: 1rem; }
+#np .times { width: 28rem; display: flex; justify-content: space-between; font-size: 1.1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+#np .ctl { display: flex; align-items: center; gap: 1.2rem; margin-top: 1.2rem; }
+#np .ctl button { width: 4.6rem; height: 4.6rem; border-radius: 50%; border: 0; background: rgba(255,255,255,.08); display: grid; place-items: center; cursor: pointer; }
+#np .ctl button svg { width: 2.1rem; height: 2.1rem; }
+#np .ctl .big { width: 6.4rem; height: 6.4rem; background: #fff; color: #05060d; }
+#np .ctl .big svg { width: 2.8rem; height: 2.8rem; }
+#np .ctl .tog { color: color-mix(in srgb, var(--text) 55%, transparent); position: relative; }
+#np .ctl .tog.on { color: #fff; background: var(--tint, var(--accent)); box-shadow: 0 0 2rem color-mix(in srgb, var(--tint, var(--accent)) 55%, transparent); }
+#np .ctl .tog.one::after { content: "1"; position: absolute; top: .5rem; right: .7rem; font-size: 1rem; font-weight: 800; }
+#np .lyr.queue { overflow-y: auto; scrollbar-width: none; } #np .lyr.queue::-webkit-scrollbar { display: none; }
+#np .ctl button:focus, #np .ctl button:hover { transform: scale(1.12); }
+#np .ctl2 { display: flex; gap: 1rem; margin-top: 1.2rem; }
+#np .ctl2 .btn { font-size: 1.2rem; padding: .8rem 1.6rem; }
+#np .ctl2 .btn.on { background: var(--tint, var(--accent)); }
+#np .right { position: relative; overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); }
+#np .lyr { position: absolute; inset: 0; overflow: hidden; scroll-behavior: smooth; }
+#np .lyr .pad { height: 40%; }
+#np .ln { font-size: 3rem; position: relative; padding-right: 7%;   /* room for the line to grow when it's sung */ font-weight: 800; line-height: 1.2; margin: 0 0 2.4rem; transform-origin: left center;
+  color: color-mix(in srgb, var(--text) 32%, transparent); transition: color .35s ease, transform .45s cubic-bezier(.2, .8, .2, 1), filter .35s ease; }
+#np .ln.past { color: color-mix(in srgb, var(--text) 20%, transparent); }
+#np .ln.soon { color: color-mix(in srgb, var(--text) 48%, transparent); }
+#np .ln.now { transform: scale(1.05); }
+#np .ln.now::before { content: ""; position: absolute; inset: -40% -8% -40% -6%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint, var(--accent)) 34%, transparent), transparent); }
+#np .ln.now .w { color: transparent; -webkit-background-clip: text; background-clip: text; -webkit-box-decoration-break: slice; box-decoration-break: slice;
+  background-image: linear-gradient(90deg, color-mix(in srgb, #fff 84%, var(--tint, var(--accent))) 0, color-mix(in srgb, #fff 84%, var(--tint, var(--accent))) calc(var(--p, 0) * 100%),
+                    color-mix(in srgb, var(--text) 42%, transparent) calc(var(--p, 0) * 100% + 6%)); }
+#np .ln.dots { display: flex; gap: 1.1rem; height: 3.6rem; align-items: center; }
+#np .ln.dots i { width: 1.3rem; height: 1.3rem; border-radius: 50%; background: color-mix(in srgb, var(--text) 35%, transparent); }
+#np .ln.dots.now i { background: var(--tint, var(--accent)); animation: dot 1.4s ease-in-out infinite; }
+#np .ln.dots.now i:nth-child(2) { animation-delay: .2s; } #np .ln.dots.now i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 0%, 100% { transform: scale(.7); opacity: .5; } 50% { transform: scale(1.25); opacity: 1; } }
+#np .plain { font-size: 2.2rem; font-weight: 600; line-height: 1.6; white-space: pre-wrap; padding: 6rem 0; }
+#np .msg { color: var(--muted); font-size: 1.8rem; padding-top: 40%; }
+#np .upnext { padding: 6rem 0 4rem; }
+#np .upnext .row { grid-template-columns: 2.4rem 4.4rem 1fr 5rem; }
+#np .upnext h3 { font-size: 1.4rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 0 0 1.4rem; }
+
+/* sign in, messages */
+#login { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; text-align: center; }
+#login.show { display: grid; }
+#login .box { width: 44rem; }
+#login h1 { font-size: 4rem; }
+#toast { position: fixed; left: 50%; top: 2.4rem; transform: translate(-50%, -6rem); z-index: 30; padding: 1rem 2rem; border-radius: 99rem;
+  background: var(--card2); font-size: 1.3rem; transition: transform .35s ease; box-shadow: 0 1rem 2rem rgba(0,0,0,.4); }
+#toast.show { transform: translate(-50%, 0); }
+.empty { color: var(--muted); font-size: 1.4rem; }
+.spin { display: inline-block; width: 3rem; height: 3rem; border-radius: 50%; border: .3rem solid rgba(255,255,255,.2); border-top-color: var(--text); animation: sp 1s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="rail"></nav>
+  <main id="main"></main>
+</div>
+<div id="bar" data-f tabindex="0"></div>
+<div id="np"></div>
+<div id="login"></div>
+<div id="toast"></div>
+<audio id="audio" preload="auto"></audio>
+<script>
+// Astra Beta lives at .../beta/ next to Astra: its own address, and its own saved settings here
+if (location.pathname === "/beta") location.replace("/beta/" + location.search + location.hash);
+var BETA_NS = location.pathname.indexOf("/beta/") === 0 ? "beta:" : "";
+
+"use strict";
+// ------------------------------------------------------------ small helpers
+const $ = s => document.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.setAttribute("style", v);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)) if (c !== null && c !== undefined && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function put(el, ...kids) { el.replaceChildren(...kids.flat(Infinity).filter(k => k !== null && k !== undefined && k !== false)); return el; }
+const store = {
+  get(k) { try { return localStorage.getItem(BETA_NS + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(BETA_NS + k, v); } catch (e) {} },
+};
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+const clock = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+let toastT = 0;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3200); }
+const ICONS = {
+  play: "M8 5.5v13l11-6.5z", pause: "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z", next: "M6 5.5v13l9-6.5zM16 5h2.5v14H16z",
+  prev: "M18 5.5v13l-9-6.5zM8 5H5.5v14H8z", shuffle: "M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5",
+  repeat: "M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4",
+  home: "M3 11 12 4l9 7v9h-6v-6H9v6H3z", list: "M4 6h16M4 12h16M4 18h10", disc: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0", search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+  note: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", tv: "M3 5h18v12H3zM8 21h8",
+  pc: "M3 4h18v12H3zM12 16v4M8 20h8",
+  radio: "M4 9h16v11H4zM7 9l10-5M8 14.5a1.5 1.5 0 1 0 0 .01M13 13h4M13 16h4",
+};
+const FILLED = new Set(["play", "pause", "next", "prev", "home"]);
+function ic(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", ICONS[name] || "");
+  if (FILLED.has(name)) p.setAttribute("fill", "currentColor");
+  else { p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor"); p.setAttribute("stroke-width", "2"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round"); }
+  svg.append(p); return svg;
+}
+// the main colour of a cover, for the glow
+const tintCache = new Map();
+function colorOf(img) {
+  if (tintCache.has(img.src)) return tintCache.get(img.src);
+  let out = null;
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 12;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, 12, 12);
+    const d = x.getImageData(0, 0, 12, 12).data;
+    let r = 0, g = 0, b = 0, w = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      const sat = mx ? (mx - mn) / mx : 0, lum = mx / 255;
+      const k = 0.15 + sat * sat * 3 * (lum > 0.12 && lum < 0.97 ? 1 : 0.2);
+      r += d[i] * k; g += d[i + 1] * k; b += d[i + 2] * k; w += k;
+    }
+    if (w) {
+      r /= w; g /= w; b /= w;
+      if (Math.max(r, g, b) >= 24) {
+        const mx = Math.max(r, g, b) || 1, lift = mx < 150 ? 150 / mx : 1;
+        out = `rgb(${Math.min(255, r * lift) | 0}, ${Math.min(255, g * lift) | 0}, ${Math.min(255, b * lift) | 0})`;
+      }
+    }
+  } catch (e) { out = null; }
+  tintCache.set(img.src, out);
+  return out;
+}
+function tintPage(songId) {
+  if (!songId) { document.documentElement.style.removeProperty("--tint"); return; }
+  const img = new Image(); img.src = "api/art/" + songId;
+  img.onload = () => { const c = colorOf(img); if (c) document.documentElement.style.setProperty("--tint", c); else document.documentElement.style.removeProperty("--tint"); };
+}
+function art(src, round, fallback) {
+  const box = h("div", { class: "art" + (round ? " round" : "") });
+  if (!src) return put(box, fallback || "♪");
+  const img = h("img", { src, alt: "", loading: "lazy" });
+  img.onerror = () => put(box, fallback || "♪");
+  return put(box, img);
+}
+
+// ------------------------------------------------------------ talking to Astra
+class AuthNeeded extends Error {}
+// the TV remembers its code, and quietly signs itself back in when it needs to
+async function relogin() {
+  const code = store.get("astraCode");
+  if (!code) return false;
+  try {
+    const r = await fetch("api/login", { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-Astra": "1" }, body: JSON.stringify({ code }) });
+    if (r.ok) return true;
+    if (r.status === 401) store.set("astraCode", "");
+  } catch (e) {}
+  return false;
+}
+async function api(path, body) {
+  const opts = body === undefined ? { credentials: "same-origin" }
+    : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Astra": "1" }, body: JSON.stringify(body) };
+  let res = await fetch(path, opts);
+  if (res.status === 401 && path !== "api/login" && await relogin()) res = await fetch(path, opts);
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (res.status === 401 && path !== "api/login") throw new AuthNeeded();
+  if (!res.ok) throw new Error((data && data.error) || ("Error " + res.status));
+  return data;
+}
+function showLogin() {
+  const input = h("input", { class: "search", "data-f": "", placeholder: "Access code", autocomplete: "off", autocapitalize: "characters", spellcheck: "false" });
+  const go = async () => {
+    try { await api("api/login", { code: input.value.trim() }); store.set("astraCode", input.value.trim()); $("#login").classList.remove("show"); start(); }
+    catch (e) { toast(e.message); }
+  };
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.stopPropagation(); go(); } });
+  put($("#login"), h("div", { class: "box" }, h("h1", null, "Astra"),
+    h("p", { class: "sub" }, "Type the access code from Astra on the computer (Settings → Phone access)."),
+    input, h("div", { class: "btns", style: "justify-content:center" }, h("button", { class: "btn primary", "data-f": "", onclick: go }, "Sign in"))));
+  $("#login").classList.add("show");
+  setTimeout(() => input.focus(), 50);
+}
+
+// ------------------------------------------------------------ the remote: arrows move focus to the nearest thing
+function focusables() {
+  const scope = $("#login").classList.contains("show") ? $("#login") : $("#np").classList.contains("show") ? $("#np") : document;
+  return [...scope.querySelectorAll("[data-f]")].filter(el => {
+    if (scope === document && (el.closest("#np") || el.closest("#login"))) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+  });
+}
+function move(dir) {
+  const all = focusables();
+  const cur = document.activeElement && all.includes(document.activeElement) ? document.activeElement : null;
+  if (!cur) { const first = all.find(el => el.closest("#main")) || all[0]; if (first) focusEl(first); return; }
+  const a = cur.getBoundingClientRect();
+  const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bestScore = Infinity;
+  for (const el of all) {
+    if (el === cur) continue;
+    const b = el.getBoundingClientRect();
+    const bx = b.left + b.width / 2, by = b.top + b.height / 2;
+    let main, side;
+    if (dir === "left") { if (b.right > a.left + 4) continue; main = a.left - b.right; side = Math.abs(by - ay); }
+    else if (dir === "right") { if (b.left < a.right - 4) continue; main = b.left - a.right; side = Math.abs(by - ay); }
+    else if (dir === "up") { if (b.bottom > a.top + 4) continue; main = a.top - b.bottom; side = Math.abs(bx - ax); }
+    else { if (b.top < a.bottom - 4) continue; main = b.top - a.bottom; side = Math.abs(bx - ax); }
+    const score = Math.max(0, main) + side * (dir === "left" || dir === "right" ? 2.5 : 1.2);
+    if (score < bestScore) { bestScore = score; best = el; }
+  }
+  if (best) focusEl(best);
+}
+function focusEl(el) {
+  el.focus({ preventScroll: true });
+  // keep it on screen: rows scroll sideways, the page scrolls up and down
+  if (el.closest("#main")) {
+    const r = el.getBoundingClientRect(), vh = window.innerHeight;
+    const topRoom = vh * 0.18, bottomRoom = vh * 0.7;
+    if (el.closest(".first") && window.scrollY < vh * 0.5) window.scrollTo({ top: 0, behavior: "smooth" });
+    else if (r.top < topRoom) window.scrollBy({ top: r.top - topRoom, behavior: "smooth" });
+    else if (r.bottom > bottomRoom) window.scrollBy({ top: r.bottom - bottomRoom, behavior: "smooth" });
+  }
+  if (el.onfocusin) el.onfocusin();
+}
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest && e.target.closest("[data-f]");
+  if (el && el !== document.activeElement && el.tagName !== "INPUT" && document.activeElement.tagName !== "INPUT") el.focus({ preventScroll: true });
+});
+document.addEventListener("keydown", e => {
+  const k = e.key, code = e.keyCode;
+  const typing = document.activeElement && document.activeElement.tagName === "INPUT";
+  if (k === "ArrowLeft" && !(typing && document.activeElement.selectionStart > 0)) { e.preventDefault(); return move("left"); }
+  if (k === "ArrowRight" && !(typing && document.activeElement.selectionStart < document.activeElement.value.length)) { e.preventDefault(); return move("right"); }
+  if (k === "ArrowUp") { e.preventDefault(); return move("up"); }
+  if (k === "ArrowDown") { e.preventDefault(); return move("down"); }
+  if ((k === "Enter" || code === 23) && !typing) {
+    const el = document.activeElement;
+    if (el && el.hasAttribute("data-f")) { e.preventDefault(); el.click(); }
+    return;
+  }
+  // the remote's music buttons
+  if (k === "MediaPlayPause" || code === 179 || code === 85 || k === "MediaPlay" || k === "MediaPause" || code === 415 || code === 19 || code === 126 || code === 127) {
+    e.preventDefault(); return togglePlay();
+  }
+  if (k === "MediaTrackNext" || k === "MediaFastForward" || code === 176 || code === 228 || code === 90 || code === 417) { e.preventDefault(); return nextSong(false); }
+  if (k === "MediaTrackPrevious" || k === "MediaRewind" || code === 177 || code === 227 || code === 89 || code === 412) { e.preventDefault(); return prevSong(); }
+  if ((k === "Escape" || k === "GoBack" || k === "BrowserBack" || code === 4 || (k === "Backspace" && !typing))) {
+    if (history.length > 1 && location.hash && location.hash !== "#/") { e.preventDefault(); history.back(); }
+  }
+});
+
+// ------------------------------------------------------------ the player: on the TV, or the computer's
+const audio = $("#audio");
+const P = { items: [], index: -1, shuffle: false, repeat: "off", context: "", heard: 0, lastT: 0, loadedId: null };
+const onTv = () => store.get("astraTvOut") !== "computer";
+const Remote = {
+  st: null, at: 0, busy: false,
+  time() { return this.st ? (this.st.position || 0) + (this.st.playing ? (Date.now() - this.at) / 1000 : 0) : 0; },
+  take(st) { this.st = st; this.at = Date.now(); drawPlayer(); },
+  async poll() { if (onTv() || this.busy) return; this.busy = true; try { this.take(await api("api/remote")); } catch (e) {} finally { this.busy = false; } },
+  async cmd(cmd, value) { try { this.take(await api("api/remote/cmd", { cmd, value })); } catch (e) { toast(e.message); } },
+};
+setInterval(() => Remote.poll(), 1500);
+const nowSong = () => onTv() ? (P.items[P.index] || null) : (Remote.st && Remote.st.song) || null;
+function V() {
+  if (!onTv()) {
+    const st = Remote.st || {}, s = st.song || null;
+    return { song: s, paused: !st.playing, shuffle: !!st.shuffle, repeat: st.repeat || "off", context: st.context || "",
+      time: Remote.time(), dur: st.duration || (s && s.duration) || 0, upNext: st.upNext || [] };
+  }
+  const s = nowSong();
+  return { song: s, paused: audio.paused, shuffle: P.shuffle, repeat: P.repeat, context: P.context, time: audio.currentTime || 0,
+    dur: isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (s ? s.duration : 0), upNext: P.items.slice(P.index + 1, P.index + 30) };
+}
+function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const slim = s => ({ id: s.id, title: s.title || "", artist: s.artist || "", album: s.album || "", art: !!s.art, duration: s.duration || 0 });
+async function playList(list, startId, context, shuffle) {
+  if (onTv()) Radio.off(true);                     // playing something yourself turns the radio off
+  list = (list || []).map(slim);
+  if (!list.length) return toast("Nothing to play here.");
+  if (!onTv()) {
+    try {
+      const start = startId != null ? startId : (shuffle ? list[Math.floor(Math.random() * list.length)].id : list[0].id);
+      Remote.take(await api("api/remote/play", { ids: list.map(s => s.id), start, context, shuffle: !!shuffle }));
+      toast("Playing on the computer.");
+    } catch (e) { if (e instanceof AuthNeeded) showLogin(); else toast(e.message); }
+    return;
+  }
+  if (shuffle !== undefined) P.shuffle = !!shuffle;
+  let start = startId == null ? 0 : Math.max(0, list.findIndex(s => s.id === startId));
+  P.context = context || "";
+  if (P.shuffle) {
+    if (startId == null) start = Math.floor(Math.random() * list.length);
+    P.items = [list[start], ...shuffled(list.filter((_, i) => i !== start))]; P.index = 0;
+  } else { P.items = list; P.index = start; }
+  P.original = list;
+  load(true);
+}
+function report() {      // tell Astra how much of the song was heard (its history, Rewind)
+  const s = P.items[P.index];
+  if (s && P.heard > 1) api("api/played", { id: s.id, seconds: Math.round(P.heard), duration: s.duration || audio.duration || 0, source: "tv" }).catch(() => {});
+  P.heard = 0;
+}
+function load(play) {
+  const s = P.items[P.index]; if (!s) return;
+  P.loadedId = s.id; P.lastT = 0; P.heard = 0;
+  audio.src = "api/stream/" + s.id;
+  if (play) audio.play().catch(() => toast("Press play to start."));
+  drawPlayer();
+}
+function togglePlay() {
+  if (!onTv()) return Remote.cmd("toggle");
+  if (Radio.on) { if (audio.paused) return Radio.tune(Radio.key); audio.pause(); Static.stop(); return; }
+  if (!nowSong()) return;
+  if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+}
+function nextSong(finished) {
+  if (!onTv()) return Remote.cmd("next");
+  if (Radio.on && !finished) return Radio.step(1);
+  if (Radio.on && finished && P.index + 1 >= P.items.length) { report(); return Radio.tune(Radio.key, true); }
+  if (!P.items.length) return;
+  if (finished && P.repeat === "one") { report(); return load(true); }       // load it fresh: an ended stream often won't restart
+  report();
+  if (P.index + 1 < P.items.length) P.index++;
+  else if (P.repeat === "all") { if (P.shuffle) P.items = shuffled(P.items); P.index = 0; }
+  else { audio.pause(); audio.currentTime = 0; return drawPlayer(); }
+  load(true);
+}
+function prevSong() {
+  if (Radio.on && onTv()) return Radio.step(-1);
+  if (!onTv()) return Remote.cmd("prev");
+  if (!P.items.length) return;
+  if (audio.currentTime > 3 || P.index <= 0) { audio.currentTime = 0; return; }
+  report(); P.index--; load(true);
+}
+function setShuffle(on) {
+  if (!onTv()) return Remote.cmd("shuffle", !!on);
+  P.shuffle = !!on;
+  const cur = nowSong();
+  if (P.shuffle) P.items = P.items.slice(0, P.index + 1).concat(shuffled(P.items.slice(P.index + 1)));
+  else if (cur && P.original) { const k = P.original.findIndex(s => s.id === cur.id); P.items = P.original.slice(); P.index = Math.max(0, k); }
+  drawPlayer();
+}
+function cycleRepeat() { if (!onTv()) return Remote.cmd("repeat"); P.repeat = { off: "all", all: "one", one: "off" }[P.repeat]; drawPlayer(); }
+function setOut(where) {
+  if (where === "computer" && onTv() && !audio.paused) audio.pause();
+  store.set("astraTvOut", where);
+  if (where === "computer") Remote.poll(); else Remote.st = null;
+  toast(where === "computer" ? "The TV now shows and controls the computer's music." : "Music plays through the TV.");
+  drawRail(); drawPlayer();
+}
+audio.addEventListener("timeupdate", () => {
+  const t = audio.currentTime, d = t - P.lastT;
+  if (d > 0 && d < 1.5) P.heard += d;
+  P.lastT = t; drawProgress();
+});
+audio.addEventListener("ended", () => nextSong(true));
+
+// ---- the phone as a remote for this TV
+// While the TV plays music itself, it tells Astra every second what's playing, and does
+// whatever the phone asked (play a playlist, skip, pause...). The phone picks it under
+// "Play on". Nothing is kept on the computer: close the TV page and it drops off the list.
+const tvId = (() => {
+  let id = store.get("astraTvId");
+  if (!/^\d{9}$/.test(id || "")) { id = String(100000000 + Math.floor(Math.random() * 900000000)); store.set("astraTvId", id); }
+  return id;
+})();
+function tvState() {
+  const s = nowSong();
+  return { song: s ? slim(s) : null, playing: !audio.paused, shuffle: P.shuffle, repeat: P.repeat, context: P.context,
+    position: audio.currentTime || 0, duration: isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (s ? s.duration || 0 : 0),
+    upNext: P.items.slice(P.index + 1, P.index + 41).map((q, k) => Object.assign(slim(q), { position: P.index + 1 + k })),
+    upNextCount: Math.max(0, P.items.length - P.index - 1) };
+}
+function phoneCommand(c) {
+  const v = c.value;
+  switch (c.cmd) {
+    case "toggle": return togglePlay();
+    case "next": return nextSong(false);
+    case "prev": return prevSong();
+    case "seek": { const t = +v; if (isFinite(t)) { audio.currentTime = t; P.lastT = t; } return; }
+    case "shuffle": return setShuffle(!!v);
+    case "repeat": return cycleRepeat();
+    case "jump": { const i = +v; if (i >= 0 && i < P.items.length) { report(); P.index = i; load(true); } return; }
+    case "remove": { const i = +v; if (i > P.index && i < P.items.length) { P.items.splice(i, 1); drawPlayer(); } return; }
+    case "clear": case "clearQueued": P.items = P.items.slice(0, P.index + 1); return drawPlayer();
+    case "move": {
+      const [from, to] = (v || []).map(Number);
+      if (from > P.index && to > P.index && from < P.items.length && to < P.items.length) { const [x] = P.items.splice(from, 1); P.items.splice(to, 0, x); drawPlayer(); }
+      return;
+    }
+    case "play": return playList(c.songs || [], c.start >= 0 ? c.start : null, c.context || "", c.shuffle ? true : undefined);
+    case "queue": {
+      const list = (c.songs || []).map(slim);
+      if (!list.length) return;
+      if (!nowSong()) return playList(list, null, "");
+      if (c.mode === "next") P.items.splice(P.index + 1, 0, ...list); else P.items.push(...list);
+      toast(c.mode === "next" ? "From your phone: plays next." : "From your phone: added to the queue.");
+      return drawPlayer();
+    }
+  }
+}
+let helloBusy = false;
+async function sayHello() {
+  if (!onTv() || helloBusy) return;
+  helloBusy = true;
+  try {
+    const r = await api("api/players/hello", { id: tvId, name: store.get("astraTvName") || "TV", state: tvState() });
+    for (const c of (r && r.cmds) || []) { try { phoneCommand(c); } catch (e) {} }
+  } catch (e) {} finally { helloBusy = false; }
+}
+setInterval(sayHello, 1000);
+audio.addEventListener("play", () => drawPlayer());
+audio.addEventListener("pause", () => drawPlayer());
+audio.addEventListener("error", async () => {
+  if (!audio.src) return;
+  try { await api("api/status"); } catch (e) { if (e instanceof AuthNeeded) { audio.pause(); return showLogin(); } }
+  // on the radio a song that won't play stays on the same station: static, then the next song in its line-up
+  if (Radio.on) { toast("That song wouldn't play — static until the next one."); Static.hold();
+    setTimeout(() => { if (P.index + 1 < P.items.length) { P.index++; load(true); } else Radio.tune(Radio.key, true); }, 800); return; }
+  toast("That song wouldn't play — skipping it."); setTimeout(() => nextSong(false), 800);
+});
+
+// ------------------------------------------------------------ the playing bar and Now Playing
+let lastTint = null;
+function drawPlayer() {
+  const v = V(), s = v.song;
+  document.body.classList.toggle("paused", v.paused);
+  const bar = $("#bar");
+  bar.classList.toggle("show", !!s);
+  const barKey = s ? [s.id, v.paused, onTv()].join("|") : "";
+  if (s && bar.dataset.key !== barKey) {            // only rebuilt when it changes (clicks aren't lost)
+    bar.dataset.key = barKey;
+    put(bar, h("div", { class: "c" }, s.art ? h("img", { src: "api/art/" + s.id, alt: "" }) : "♪"),
+      h("div", { class: "tx" }, h("div", { class: "tt" }, (v.paused ? "❚❚  " : "♪  ") + s.title), h("div", { class: "aa" }, (onTv() ? "" : "On the computer · ") + (s.artist || ""))),
+      h("div", { class: "hint" }, "OK to open"), h("div", { class: "pr" }, h("i")));
+    if (lastTint !== s.id) { lastTint = s.id; tintPage(s.art ? s.id : null); }
+  }
+  document.querySelectorAll(".row[data-id]").forEach(r => r.classList.toggle("playing", !!s && +r.dataset.id === s.id));
+  if ($("#np").classList.contains("show")) drawNp();
+  drawProgress();
+}
+$("#bar").addEventListener("click", () => { location.hash = "#/np"; });
+// Now Playing always fits the screen: never let it get scrolled off (by focus or the pointer)
+$("#np").addEventListener("scroll", () => { if ($("#np").scrollTop) $("#np").scrollTop = 0; });
+function drawProgress() {
+  const v = V(); if (!v.song) return;
+  const pct = v.dur ? Math.min(100, 100 * v.time / v.dur) : 0;
+  const bi = $("#bar .pr i"); if (bi) bi.style.width = pct + "%";
+  const np = $("#np");
+  if (np.classList.contains("show")) {
+    const i = np.querySelector(".prog i"); if (i) i.style.width = pct + "%";
+    const a = np.querySelector(".t0"), b = np.querySelector(".t1");
+    if (a) a.textContent = clock(v.time); if (b) b.textContent = "-" + clock(Math.max(0, v.dur - v.time));
+  }
+}
+setInterval(() => { if (!onTv()) drawProgress(); }, 500);
+
+// the right side of Now Playing: lyrics -> up next -> nothing (the button cycles through)
+let npSong = null, lyr = null, lyrLast = -2, npKey = null;
+let panel = ["lyrics", "queue", "off"].includes(store.get("astraTvPanel")) ? store.get("astraTvPanel") : (store.get("astraTvLyrics") === "0" ? "off" : "lyrics");
+const PANEL_LABEL = { lyrics: "Showing: Lyrics", queue: "Showing: Up next", off: "Showing: Nothing" };
+function cyclePanel() {
+  panel = { lyrics: "queue", queue: "off", off: "lyrics" }[panel];
+  store.set("astraTvPanel", panel);
+  npKey = null; drawNp();
+}
+const upSig = v => v.upNext.slice(0, 12).map(q => q.id).join(",");
+function drawNp() {
+  const v = V(), s = v.song, np = $("#np");
+  if (!s) { if (location.hash === "#/np") history.back(); return; }
+  if (npSong !== s.id) { npSong = s.id; loadLyrics(s.id); }
+  // rebuild only when what's on screen really changes -- rebuilding every second (the
+  // computer's player sends news that often) swallowed clicks and reset the lyrics
+  const showsQueue = panel === "queue" || (panel === "lyrics" && lyr && lyr.id === s.id && lyr.kind !== "synced" && lyr.kind !== "plain");
+  const key = [s.id, panel, lyr && lyr.id === s.id ? lyr.kind : "-", showsQueue ? upSig(v) : "", onTv(), eqOn()].join("|");
+  if (key !== npKey) { npKey = key; buildNp(v, showsQueue); }
+  // the parts that change while it plays
+  const pb = np.querySelector('[data-k="play"]');
+  if (pb && pb.dataset.state !== String(v.paused)) { pb.dataset.state = String(v.paused); pb.replaceChildren(ic(v.paused ? "play" : "pause")); }
+  const sh = np.querySelector('[data-k="shuffle"]'); if (sh) sh.classList.toggle("on", !!v.shuffle);
+  const rp = np.querySelector('[data-k="repeat"]');
+  if (rp) { rp.classList.toggle("on", v.repeat !== "off"); rp.classList.toggle("one", v.repeat === "one"); rp.setAttribute("aria-label", "Repeat: " + v.repeat); }
+  const fr = np.querySelector(".from"); if (fr) fr.textContent = (onTv() ? "Playing on the TV" : "Playing on the computer") + (v.context ? " · " + v.context : "");
+  drawProgress();
+}
+function buildNp(v, showsQueue) {
+  const s = v.song, np = $("#np");
+  const keep = document.activeElement && np.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  const btn = (k, label, icon, fn, cls) => h("button", { "data-f": "", "data-k": k, "aria-label": label, class: cls || "", onclick: fn }, ic(icon));
+  np.classList.toggle("nolyr", panel === "off");
+  np.classList.toggle("eqon", eqOn());
+  const right = panel === "off" ? null
+    : h("div", { class: "right" }, h("div", { class: showsQueue ? "lyr queue" : "lyr" }, showsQueue ? queueBody(v) : lyricsBody(v)));
+  put(np, h("div", { class: "bg", style: s.art ? `background-image:url("api/art/${s.id}")` : "" }),
+    h("div", { class: "wrap" },
+      h("div", { class: "left" },
+        h("div", { class: "from" }, ""),
+        h("div", { class: "cover" }, s.art ? h("img", { src: "api/art/" + s.id, alt: "" }) : "♪"),
+        eqOn() ? h("canvas", { class: "eq", "data-song": String(s.id), "aria-hidden": "true" }) : null,
+        h("div", { class: "ti" }, s.title), h("div", { class: "ar" }, s.artist || ""),
+        h("div", { class: "prog" }, h("i")), h("div", { class: "times" }, h("span", { class: "t0" }, "0:00"), h("span", { class: "t1" }, "")),
+        h("div", { class: "ctl" },
+          btn("shuffle", "Shuffle", "shuffle", () => setShuffle(!V().shuffle), "tog"),
+          btn("prev", "Previous", "prev", prevSong),
+          btn("play", "Play or pause", "play", togglePlay, "big"),
+          btn("next", "Next", "next", () => nextSong(false)),
+          btn("repeat", "Repeat", "repeat", cycleRepeat, "tog")),
+        h("div", { class: "ctl2" },
+          h("button", { class: "btn" + (panel !== "off" ? " on" : ""), "data-f": "", "data-k": "panel", onclick: cyclePanel }, PANEL_LABEL[panel]),
+          h("button", { class: "btn" + (eqOn() ? " on" : ""), "data-f": "", "data-k": "eq", onclick: () => { store.set("astraEq", eqOn() ? "off" : "on"); npKey = null; drawNp(); } }, "EQ"),
+          h("button", { class: "btn" + (TvSound.name() !== "Flat" ? " on" : ""), "data-f": "", "data-k": "sound",
+            onclick: () => { TvSound.next(); npKey = null; drawNp(); } }, "Sound: " + TvSound.name()),
+          h("button", { class: "btn", "data-f": "", "data-k": "back", onclick: () => history.back() }, "Back"))),
+      right));
+  const f = (keep && np.querySelector('[data-k="' + keep + '"]')) || np.querySelector('[data-k="play"]');
+  if (f && (!document.activeElement || document.activeElement === document.body || np.contains(document.activeElement) || keep)) f.focus({ preventScroll: true });
+  lyrLast = -2; followLyrics(true);
+}
+function queueBody(v) {
+  const up = v.upNext.slice(0, 12);
+  const noWords = panel === "lyrics";
+  return h("div", { class: "upnext" },
+    h("h3", null, noWords ? (lyr && lyr.kind === "instrumental" ? "Instrumental · up next" : "No lyrics for this one · up next") : "Up next"),
+    up.length ? h("div", { class: "rows" }, up.map((q, k) => h("button", { class: "row", "data-f": "", "data-id": String(q.id),
+        onclick: () => jumpTo(onTv() ? P.index + 1 + k : q.position) },
+      h("div", { class: "n" }, String(k + 1)), h("div", { class: "c" }, q.art ? h("img", { src: "api/art/" + q.id, alt: "" }) : "♪"),
+      h("div", { style: "min-width:0" }, h("div", { class: "tt" }, q.title), h("div", { class: "aa" }, q.artist || "")), h("div", { class: "d" }, clock(q.duration)))))
+      : h("p", { class: "empty" }, "Nothing else in line."));
+}
+// play a song from Up next
+function jumpTo(i) {
+  if (!onTv()) return Remote.cmd("jump", i);
+  if (i < 0 || i >= P.items.length) return;
+  report(); P.index = i; load(true);
+}
+function lyricsBody(v) {
+  if (!lyr || lyr.id !== (v.song && v.song.id)) return h("div", { class: "msg" }, h("span", { class: "spin" }));
+  if (lyr.kind === "synced") {
+    const lines = lyr.lines;
+    return [h("div", { class: "pad" }),
+      lines.length && lines[0].t > 4 ? h("p", { class: "ln dots", "data-i": "-1" }, h("i"), h("i"), h("i")) : null,
+      lines.map((l, i) => (l.text || "").trim() ? h("p", { class: "ln", "data-i": String(i) }, h("span", { class: "w" }, l.text))
+                                               : h("p", { class: "ln dots", "data-i": String(i) }, h("i"), h("i"), h("i"))),
+      h("div", { class: "pad" })];
+  }
+  return h("div", { class: "plain" }, lyr.text);
+}
+async function loadLyrics(id) {
+  lyr = null;
+  let d;
+  try { d = await api("api/lyrics/" + id); } catch (e) { d = { kind: "none" }; }
+  if (npSong !== id) return;
+  lyr = Object.assign({ id }, d);
+  npKey = null;
+  if ($("#np").classList.contains("show")) drawNp();
+}
+// how much of a line has been sung (0..1). With word-by-word timing it follows the singer
+// exactly; otherwise the line fills over most of the time until the next line, and after a
+// long gap (an instrumental break) it goes by the length of the words instead.
+function lineFill(line, nextT, t) {
+  const text = line.text || "";
+  if (line.words && line.words.length) {
+    const ws = line.words, total = ws.reduce((a, w) => a + w[1].length, 0) || 1;
+    let chars = 0;
+    for (let i = 0; i < ws.length; i++) {
+      const wt = ws[i][0], piece = ws[i][1];
+      if (wt > t) break;
+      // the word's own end when the lyric AI marked it; the last word holds until the singer stops
+      const end = ws[i][2] > wt ? ws[i][2] : i + 1 < ws.length ? ws[i + 1][0]
+        : (nextT - wt <= 3 ? nextT - 0.12 : Math.min(nextT, wt + Math.max(0.6, piece.length * 0.2)));
+      const f = Math.max(0, Math.min(1, (t - wt) / Math.max(0.15, end - wt)));
+      chars += piece.length * f;
+      if (f < 1) break;
+    }
+    return Math.min(1, chars / total);
+  }
+  const gap = Math.max(0.6, nextT - line.t);
+  const len = gap <= 7 ? gap * 0.92 : Math.max(2, Math.min(gap * 0.8, text.length * 0.11));
+  return Math.max(0, Math.min(1, (t - line.t) / len));
+}
+function followLyrics(jump) {
+  const np = $("#np");
+  if (!np.classList.contains("show") || panel !== "lyrics" || !lyr || lyr.kind !== "synced") return;
+  const box = np.querySelector(".lyr:not(.queue)"); if (!box) return;
+  const v = V(), lines = lyr.lines, t = v.time + (lyr.ai ? 0 : 0.2) + (lyr.offset || 0);   // AI-timed: Whisper already runs a touch early
+  let k = -1;
+  for (let i = 0; i < lines.length; i++) { if (lines[i].t <= t) k = i; else break; }
+  if (k >= 0) {
+    const el = box.querySelector('.ln[data-i="' + k + '"]');
+    const next = k + 1 < lines.length ? lines[k + 1].t : (v.dur || lines[k].t + 4);
+    if (el) el.style.setProperty("--p", lineFill(lines[k], next, t).toFixed(3));
+  }
+  if (k === lyrLast) return;
+  lyrLast = k;
+  const at = k === -1 && lines.length && lines[0].t > 4 ? -1 : k;
+  box.querySelectorAll(".ln").forEach(el => { const i = +el.dataset.i;
+    el.classList.toggle("now", i === at); el.classList.toggle("past", i < at); el.classList.toggle("soon", i === at + 1 || i === at + 2); });
+  const cur = box.querySelector('.ln[data-i="' + at + '"]') || box.querySelector(".ln");
+  if (cur) box.scrollTo({ top: Math.max(0, cur.offsetTop - box.clientHeight * 0.36), behavior: jump ? "auto" : "smooth" });
+}
+// the retro EQ under the cover: band levels Astra worked out on the computer ahead of time,
+// drawn in step with the song (the EQ button turns it off)
+function eqOn() { return store.get("astraEq") !== "off"; }
+const eqCache = new Map(); let eqShown = [], eqPeaks = [];
+async function eqData(id) {
+  if (eqCache.has(id)) return eqCache.get(id);
+  eqCache.set(id, "loading");
+  try {
+    const r = await fetch("api/visual/" + id, { credentials: "same-origin" });
+    if (!r.ok) throw 0;
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b.length < 3 || !b[1] || !b[2]) throw 0;
+    eqCache.set(id, { bands: b[1], fps: b[2], frames: b.subarray(3) });
+    if (eqCache.size > 30) eqCache.delete(eqCache.keys().next().value);
+  } catch (e) { eqCache.set(id, "none"); setTimeout(() => eqCache.get(id) === "none" && eqCache.delete(id), 6000); }   // the computer starts on it now: ask again soon
+  return eqCache.get(id);
+}
+// ---- the TV's sound (EQ): select "Sound" to step through the presets. The TV's own setting.
+const TV_EQ_HZ = [40, 80, 160, 320, 640, 1250, 2500, 4500, 7000, 9500];
+const TV_PRESETS = [["Flat", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], ["Bass boost", [7, 6, 4, 2, 0, 0, 0, 0, 0, 0]],
+  ["Less bass", [-7, -6, -4, -2, 0, 0, 0, 0, 0, 0]], ["Treble boost", [0, 0, 0, 0, 0, 1, 3, 5, 6, 7]],
+  ["Vocal", [-3, -2, -1, 1, 3, 4, 3, 1, 0, -1]], ["Rock", [5, 4, 2, -1, -2, -1, 2, 4, 5, 5]],
+  ["Chill", [3, 3, 2, 1, 0, -1, -2, -2, -3, -3]], ["Loud", [6, 4, 1, 0, -1, 0, 1, 3, 5, 6]]];
+const TvSound = {
+  i: Math.max(0, TV_PRESETS.findIndex(p => p[0] === store.get("astraTvSound"))),
+  ctx: null, filters: null,
+  name() { return TV_PRESETS[this.i][0]; },
+  gains() { return TV_PRESETS[this.i][1]; },
+  connect() {
+    if (this.filters) return true;
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new C();
+      let node = this.ctx.createMediaElementSource(audio);
+      this.filters = TV_EQ_HZ.map((hz, k) => { const f = this.ctx.createBiquadFilter();
+        f.type = "peaking"; f.frequency.value = hz; f.Q.value = 1.1; f.gain.value = 0; return f; });
+      for (const f of this.filters) { node.connect(f); node = f; }
+      node.connect(this.ctx.destination);
+      return true;
+    } catch (e) { this.filters = null; return false; }
+  },
+  apply() {
+    if (this.name() !== "Flat") this.connect();
+    if (!this.filters) return;
+    if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+    const t = this.ctx.currentTime;
+    this.filters.forEach((f, k) => f.gain.setTargetAtTime(this.gains()[k], t, 0.05));
+  },
+  next() { this.i = (this.i + 1) % TV_PRESETS.length; store.set("astraTvSound", this.name()); this.apply(); toast("Sound: " + this.name()); },
+};
+if (TvSound.name() !== "Flat") document.addEventListener("keydown", () => TvSound.apply(), { once: true });   // browsers need a key press first
+audio.addEventListener("play", () => { if (TvSound.ctx && TvSound.ctx.state === "suspended") TvSound.ctx.resume().catch(() => {}); });
+let eqShownRaw = [];
+function eqDraw() {
+  const c = $("#np canvas.eq"); if (!c) return;
+  const id = +c.dataset.song, d = eqCache.get(id); if (d === undefined) { eqData(id); return; }
+  const v = V(), W = c.clientWidth, H = c.clientHeight; if (!W) return;
+  if (c.width !== W) { c.width = W; c.height = H; }
+  const g = c.getContext("2d"); g.clearRect(0, 0, W, H);
+  if (!d || !d.frames) { if (d === undefined) eqData(+c.dataset.song); return; }   // not ready yet: blank, and ask again
+  const n = d && d.bands ? d.bands : 10, segs = 12, gap = 4, colW = (W - gap * (n - 1)) / n, segH = (H - (segs - 1) * 2) / segs;
+  let row = null;
+  if (d && d.frames && !v.paused) {
+    const f = Math.floor((v.time || 0) * d.fps), total = Math.floor(d.frames.length / d.bands);
+    if (f >= 0 && f < total) row = d.frames.subarray(f * d.bands, f * d.bands + d.bands);
+  }
+  const shift = onTv() && TvSound.name() !== "Flat", gains = TvSound.gains();
+  for (let b = 0; b < n; b++) {
+    const raw = row ? row[b] / 255 * segs * 0.88 : 0;         // headroom: loud songs no longer sit pinned at the top
+    const target = row ? Math.max(0, Math.min(segs, raw + (shift ? (gains[b] || 0) * 240 / 36 / 255 * segs * 0.88 : 0))) : 0;
+    let cur = eqShown[b] || 0; cur = target > cur ? target : Math.max(target, cur - 0.55); eqShown[b] = cur;
+    let real = eqShownRaw[b] || 0; real = raw > real ? raw : Math.max(raw, real - 0.55); eqShownRaw[b] = real;
+    let pk = eqPeaks[b] || 0; pk = cur > pk ? cur : Math.max(0, pk - 0.12); eqPeaks[b] = pk;
+    const x = b * (colW + gap);
+    for (let k = 0; k < segs; k++) {
+      const col = k >= segs - 2 ? "255,77,77" : k >= segs - 5 ? "255,200,61" : "61,255,122";
+      const lit = k < Math.round(cur), ghost = shift && !lit && k < Math.round(real);      // where the song really is, faded
+      g.fillStyle = "rgba(" + col + "," + (lit ? 0.95 : ghost ? 0.28 : 0.08) + ")";
+      g.fillRect(x, H - (k + 1) * segH - k * 2, colW, segH);
+    }
+    if (pk > 0.5) { const pi = Math.min(segs - 1, Math.round(pk));
+      g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(x, H - (pi + 1) * segH - pi * 2, colW, Math.max(2, segH * 0.4)); }
+  }
+}
+(function loop() { followLyrics(false); const show = $("#np").classList.contains("show"); if (show) eqDraw(); setTimeout(loop, show ? 50 : 500); })();
+
+// ------------------------------------------------------------ pages
+const NAV = [["home", "Home", "home"], ["radio", "Radio", "radio"], ["playlists", "Playlists", "list"], ["albums", "Albums", "disc"],
+             ["artists", "Artists", "user"], ["songs", "Songs", "note"], ["search", "Search", "search"]];
+function route() { const m = (location.hash || "#/").slice(2).split("/"); return { page: m[0] || "home", arg: m.slice(1).map(decodeURIComponent).join("/") }; }
+function drawRail() {
+  const r = route(), cur = r.page === "album" ? "albums" : r.page === "artist" ? "artists" : (r.page === "playlist" || r.page === "mix") ? "playlists" : r.page;
+  put($("#rail"), h("div", { class: "brand" }, "ASTRA"),
+    NAV.map(([k, label, icon]) => h("button", { class: "rail-i" + (cur === k ? " on" : ""), "data-f": "", "data-k": "nav-" + k,
+      onclick: () => { location.hash = "#/" + k; } }, ic(icon), label)),
+    h("div", { class: "rail-sp" }),
+    h("div", { class: "where" }, "Music plays on"),
+    h("button", { class: "rail-i" + (onTv() ? " on" : ""), "data-f": "", onclick: () => setOut("tv") }, ic("tv"), "This TV"),
+    h("button", { class: "rail-i" + (!onTv() ? " on" : ""), "data-f": "", onclick: () => setOut("computer") }, ic("pc"), "Computer"));
+}
+function cardSong(s, list, ctx) {
+  return h("button", { class: "card", "data-f": "", onclick: () => playList(list, s.id, ctx) },
+    art(s.art ? "api/art/" + s.id : null), h("div", { class: "t" }, s.title), h("div", { class: "a" }, s.artist));
+}
+function cardPlaylist(p) {
+  const box = p.covers && p.covers.length >= 4 ? h("div", { class: "art mosaic" }, p.covers.slice(0, 4).map(id => h("img", { src: "api/art/" + id, alt: "" })))
+    : art(p.covers && p.covers[0] ? "api/art/" + p.covers[0] : null, false, "♫");
+  return h("button", { class: "card", "data-f": "", onclick: () => { location.hash = "#/playlist/" + p.id; } },
+    box, h("div", { class: "t" }, p.name), h("div", { class: "a" }, plural(p.songCount, "song")));
+}
+function cardMix(m) {      // a playlist Astra makes herself (Daily Mix, On Repeat...)
+  const box = m.covers && m.covers.length >= 4 ? h("div", { class: "art mosaic" }, m.covers.slice(0, 4).map(id => h("img", { src: "api/art/" + id, alt: "" })))
+    : art(m.covers && m.covers[0] ? "api/art/" + m.covers[0] : null, false, "✦");
+  return h("button", { class: "card", "data-f": "", onclick: () => { location.hash = "#/mix/" + encodeURIComponent(m.key); } },
+    box, h("div", { class: "t" }, m.name), h("div", { class: "a" }, m.description || plural(m.songCount, "song")));
+}
+async function pageMix(main, key) {
+  const p = await api("api/astra-playlist?key=" + encodeURIComponent(key));
+  const cover = p.songs.find(s => s.art);
+  put(main, h("div", { class: "head" }, art(cover ? "api/art/" + cover.id : null, false, "✦"),
+      h("div", null, h("div", { class: "kind" }, "Made by Astra"), h("h1", null, p.name), h("p", { class: "sub" }, plural(p.songs.length, "song")),
+        playBtns(async () => p.songs, p.name))),
+    p.songs.length ? songRows(p.songs, p.name) : h("p", { class: "empty" }, "Nothing in this one today."));
+  if (cover) tintPage(cover.id);
+}
+function cardAlbum(a) {
+  return h("button", { class: "card", "data-f": "", onclick: () => { location.hash = "#/album/" + encodeURIComponent(a.name); } },
+    art(a.art ? "api/album-art?name=" + encodeURIComponent(a.name) : null, false, "◎"), h("div", { class: "t" }, a.name), h("div", { class: "a" }, a.artist || ""));
+}
+function cardArtist(a) {
+  return h("button", { class: "card round", "data-f": "", onclick: () => { location.hash = "#/artist/" + a.id; } },
+    art(a.img ? "api/artist-art/" + a.id : null, true, (a.name || "?").slice(0, 1)), h("div", { class: "t", style: "text-align:center" }, a.name),
+    h("div", { class: "a", style: "text-align:center" }, plural(a.songs, "song")));
+}
+function songRows(songs, ctx, numbered) {
+  const cur = nowSong();
+  return h("div", { class: "rows" }, songs.map((s, i) => h("button", { class: "row" + (cur && cur.id === s.id ? " playing" : ""), "data-f": "", "data-id": String(s.id),
+      onclick: () => playList(songs, s.id, ctx) },
+    h("div", { class: "n" }, numbered ? (s.track || i + 1) : i + 1), h("div", { class: "c" }, s.art ? h("img", { src: "api/art/" + s.id, alt: "", loading: "lazy" }) : "♪"),
+    h("div", { style: "min-width:0" }, h("div", { class: "tt" }, s.title), h("div", { class: "aa" }, [s.artist, s.album].filter(Boolean).join(" · "))),
+    h("div", { class: "d" }, clock(s.duration)))));
+}
+function playBtns(getSongs, ctx) {
+  return h("div", { class: "btns first" },
+    h("button", { class: "btn primary", "data-f": "", "data-k": "play", onclick: async () => playList(await getSongs(), null, ctx, false) }, ic("play"), "Play"),
+    h("button", { class: "btn", "data-f": "", onclick: async () => playList(await getSongs(), null, ctx, true) }, ic("shuffle"), "Shuffle"));
+}
+function greeting() { const hr = new Date().getHours(); return hr < 5 ? "Late night listening" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening"; }
+const allSongs = () => api("api/library/all?sort=title").then(d => d.songs);
+
+const seeAll = (page, show) => show ? h("div", { class: "seeall" }, h("button", { class: "btn", "data-f": "", onclick: () => { location.hash = "#/" + page; } }, "See all")) : null;
+async function pageHome(main) {
+  const stats = await api("api/stats");          // (throws "sign in" if the code is needed)
+  const [recent, lists, albums, mixes] = await Promise.all([api("api/recent?limit=20").catch(() => []),
+    api("api/playlists").catch(() => []), api("api/albums?limit=24&sort=title").catch(() => ({ albums: [] })),
+    api("api/astra-playlists").catch(() => [])]);
+  put(main, h("h1", null, greeting()),
+    stats ? h("p", { class: "sub" }, `${stats.songs} songs · ${stats.albums} albums · ${stats.artists} artists`) : null,
+    playBtns(allSongs, "Your library"),
+    recent.length ? [h("h2", null, "Recently added"), h("div", { class: "strip" }, recent.slice(0, 10).map(s => cardSong(s, recent, "Recently added")))] : null,
+    mixes.length ? [h("h2", null, "Made by Astra"), h("div", { class: "strip" }, mixes.slice(0, 12).map(cardMix))] : null,
+    lists.length ? [h("h2", null, "Your playlists"), h("div", { class: "strip" }, lists.slice(0, 10).map(cardPlaylist)), seeAll("playlists", lists.length > 10)] : null,
+    albums.albums.length ? [h("h2", null, "Albums"), h("div", { class: "strip" }, albums.albums.slice(0, 10).map(cardAlbum)), seeAll("albums", true)] : null);
+}
+async function pagePlaylists(main) {
+  const [lists, mixes] = await Promise.all([api("api/playlists"), api("api/astra-playlists").catch(() => [])]);
+  put(main, h("h1", null, "Playlists"),
+    mixes.length ? [h("h2", null, "Made by Astra"), h("div", { class: "grid first" }, mixes.map(cardMix))] : null,
+    mixes.length && lists.length ? h("h2", null, "Your playlists") : null,
+    lists.length ? h("div", { class: "grid" + (mixes.length ? "" : " first") }, lists.map(cardPlaylist)) : h("p", { class: "empty" }, "No playlists yet."));
+}
+async function pageGrid(main, title, path, key, card) {
+  let offset = 0, total = Infinity, busy = false;
+  const grid = h("div", { class: "grid first" });
+  put(main, h("h1", null, title), grid);
+  const more = async () => {
+    if (busy || offset >= total) return;
+    busy = true;
+    const d = await api(path + (path.includes("?") ? "&" : "?") + "offset=" + offset + "&limit=60");
+    total = d.total; offset += d[key].length;
+    d[key].forEach(x => { const c = card(x); grid.append(c); });
+    busy = false;
+  };
+  await more();
+  // load more near the bottom (scrolling with the pointer, or moving with the arrows)
+  grid.addEventListener("focusin", e => { const cards = grid.children; if ([...cards].indexOf(e.target) > cards.length - 14) more(); });
+  const near = () => { if (!grid.isConnected) return window.removeEventListener("scroll", near);
+    if (window.innerHeight + window.scrollY > document.body.scrollHeight - window.innerHeight) more(); };
+  window.addEventListener("scroll", near, { passive: true });
+}
+async function pageSongs(main) {
+  const songs = (await allSongs()).slice(0, 3000);
+  put(main, h("h1", null, "Songs"), h("p", { class: "sub" }, plural(songs.length, "song")), playBtns(async () => songs, "Your library"), songRows(songs, "Your library"));
+}
+async function pageAlbum(main, name) {
+  const a = await api("api/album?name=" + encodeURIComponent(name));
+  put(main, h("div", { class: "head" }, art(a.art ? "api/album-art?name=" + encodeURIComponent(a.name) : null, false, "◎"),
+      h("div", null, h("div", { class: "kind" }, "Album"), h("h1", null, a.name), h("p", { class: "sub" }, [a.artist, a.year || "", plural(a.songs.length, "song")].filter(Boolean).join(" · ")),
+        playBtns(async () => a.songs, "Album: " + a.name))),
+    songRows(a.songs, "Album: " + a.name, true));
+  if (a.songs[0] && a.songs[0].art) tintPage(a.songs[0].id);
+}
+async function pagePlaylist(main, id) {
+  const p = await api("api/playlists/" + id);
+  const cover = p.songs.find(s => s.art);
+  put(main, h("div", { class: "head" }, art(cover ? "api/art/" + cover.id : null, false, "♫"),
+      h("div", null, h("div", { class: "kind" }, "Playlist"), h("h1", null, p.name), h("p", { class: "sub" }, plural(p.songs.length, "song") + " · " + Math.round(p.seconds / 60) + " min"),
+        playBtns(async () => p.songs, "Playlist: " + p.name))),
+    p.songs.length ? songRows(p.songs, "Playlist: " + p.name) : h("p", { class: "empty" }, "This playlist is empty."));
+  if (cover) tintPage(cover.id);
+}
+async function pageArtist(main, id) {
+  const a = await api("api/artists/" + id);
+  const songs = a.albums.flatMap(x => x.songs);
+  put(main, h("div", { class: "head" }, art(a.img ? "api/artist-art/" + a.id : null, true, a.name.slice(0, 1)),
+      h("div", null, h("div", { class: "kind" }, "Artist"), h("h1", null, a.name), h("p", { class: "sub" }, plural(a.songCount, "song")), playBtns(async () => songs, a.name))),
+    a.albums.map(al => [h("h2", null, al.name), songRows(al.songs, a.name + (al.real ? " · " + al.name : ""), al.real)]));
+}
+let searchQ = "";
+async function pageSearch(main) {
+  const input = h("input", { class: "search", "data-f": "", "data-k": "q", placeholder: "Songs, albums or artists", value: searchQ, autocomplete: "off" });
+  const out = h("div");
+  let t = 0;
+  const run = async () => {
+    const q = input.value.trim(); searchQ = q;
+    if (q.length < 2) return put(out, h("p", { class: "empty", style: "margin-top:2rem" }, "Type at least two letters."));
+    const qs = encodeURIComponent(q);
+    const [songs, albums, artists] = await Promise.all([api("api/library/all?sort=title&q=" + qs).then(d => d.songs.slice(0, 40)).catch(() => []),
+      api("api/albums?limit=20&q=" + qs).then(d => d.albums).catch(() => []), api("api/artists?limit=20&q=" + qs).then(d => d.artists).catch(() => [])]);
+    if (input.value.trim() !== q) return;
+    put(out, artists.length ? [h("h2", null, "Artists"), h("div", { class: "strip" }, artists.slice(0, 10).map(cardArtist))] : null,
+      albums.length ? [h("h2", null, "Albums"), h("div", { class: "strip" }, albums.slice(0, 10).map(cardAlbum))] : null,
+      songs.length ? [h("h2", null, "Songs"), songRows(songs, "Search: " + q)] : null,
+      !songs.length && !albums.length && !artists.length ? h("p", { class: "empty", style: "margin-top:2rem" }, "Nothing found.") : null);
+  };
+  input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(run, 350); });
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); run(); input.blur(); move("down"); } });
+  put(main, h("h1", null, "Search"), input, out);
+  if (searchQ) run();
+  setTimeout(() => input.focus(), 30);
+}
+// ---- Astra Radio: every playlist is a station on air all day (core/radio.py on the computer).
+// The TV tunes in mid-song, with a burst of static when you change station and static instead
+// of a spinner when the signal drops. Same song at the same second as the phone and computer.
+const Static = {
+  ctx: null, gain: null, timer: null,
+  ready() {
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {}); return true; }
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      const ctx = new C(), n = ctx.sampleRate * 2, buf = ctx.createBuffer(1, n, ctx.sampleRate), ch = buf.getChannelData(0);
+      let low = 0;
+      for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; low = (low + 0.03 * w) / 1.03;
+        ch[i] = w * 0.5 + low * 4 + (Math.random() < 0.0008 ? (Math.random() * 2 - 1) * 1.5 : 0); }
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const band = ctx.createBiquadFilter(); band.type = "bandpass"; band.frequency.value = 1600; band.Q.value = 0.5;
+      const gain = ctx.createGain(); gain.gain.value = 0;
+      src.connect(band).connect(gain).connect(ctx.destination); src.start();
+      this.ctx = ctx; this.gain = gain; return true;
+    } catch (e) { return false; }
+  },
+  level(v, ramp) { if (!this.ready()) return; const t = this.ctx.currentTime; this.gain.gain.cancelScheduledValues(t); this.gain.gain.setTargetAtTime(v, t, ramp || 0.03); },
+  burst(ms) { clearTimeout(this.timer); this.level(0.32, 0.01); this.timer = setTimeout(() => this.level(0, 0.08), ms || 450); },
+  hold() { clearTimeout(this.timer); this.level(0.16, 0.06); },
+  stop() { clearTimeout(this.timer); if (this.ctx) this.level(0, 0.1); },
+};
+const Radio = {
+  on: false, key: null, info: null, starts: [], skew: 0, list: [], tuning: false, stallAt: 0,
+  now() { return Date.now() / 1000 + this.skew; },
+  async stations() { const d = await api("api/radio"); this.skew = d.serverTime - Date.now() / 1000; this.list = d.stations || []; return this.list; },
+  async tune(key, quiet) {
+    if (!key) return;
+    if (!onTv()) setOut("tv");
+    if (!quiet) Static.burst(900);
+    this.tuning = true;
+    const t0 = Date.now();
+    let d;
+    try { d = await api("api/radio/now?station=" + encodeURIComponent(key)); }
+    catch (e) { this.tuning = false; Static.hold(); setTimeout(() => { if (audio.paused) Static.stop(); }, 4000); return toast(e.message); }
+    this.skew = d.serverTime + (Date.now() - t0) / 2000 - Date.now() / 1000;
+    if (this.on && P.loadedId) report();
+    this.on = true; this.key = key; this.info = d; this.tuning = false;
+    store.set("astraRadio", key);
+    // the radio hosts' talk breaks (Beta) are for the phone for now: the TV plays the songs
+    const pairs = [[d.song, d.start], ...d.upcoming.map(u => [u.song, u.start])].filter(p => !(p[0].id < 0));
+    if (pairs.length && pairs[0][1] !== d.start) d.start = pairs[0][1];
+    P.items = pairs.map(p => slim(p[0])); P.index = 0; P.shuffle = false; P.repeat = "off";
+    this.starts = pairs.map(p => p[1]);
+    P.context = d.station.freq.toFixed(1) + " FM · " + d.station.name;
+    const at = Math.max(0, this.now() - d.start + 0.35);
+    load(true);
+    audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = at; } catch (e) {} }, { once: true });
+    if (!quiet) { clearTimeout(Static.timer); Static.timer = setTimeout(() => Static.level(0, 0.12), 250); }
+    drawRadioFace();
+  },
+  off(quiet) {
+    if (!this.on) return;
+    this.on = false; this.key = null; this.info = null; this.starts = [];
+    Static.stop();
+    if (!quiet) { report(); audio.pause(); toast("Radio off."); drawPlayer(); }
+    drawRadioFace();
+  },
+  step(dir) {
+    if (!this.list.length) return this.stations().then(() => this.list.length && this.step(dir)).catch(() => {});
+    const i = this.list.findIndex(s => s.key === this.key);
+    this.tune(this.list[((i < 0 ? 0 : i + dir) + this.list.length) % this.list.length].key);
+  },
+  check() {
+    if (!this.on || this.tuning || audio.paused || audio.readyState < 3) return;
+    const start = this.starts[P.index];
+    if (start != null && Math.abs((this.now() - start) - audio.currentTime) > 6) this.tune(this.key, true);
+  },
+};
+setInterval(() => Radio.check(), 15000);
+audio.addEventListener("waiting", () => { if (Radio.on) { Radio.stallAt = Date.now(); Static.hold(); } });
+audio.addEventListener("playing", () => {
+  if (!Radio.on) return;
+  const long = Radio.stallAt && Date.now() - Radio.stallAt > 3000;
+  Radio.stallAt = 0;
+  if (!Radio.tuning) Static.level(0, 0.15);
+  if (long) Radio.tune(Radio.key, true);
+});
+let radioMain = null;
+async function pageRadio(main) {
+  await Radio.stations();
+  radioMain = main;
+  if (!Radio.list.length) return put(main, h("h1", null, "Radio"), h("p", { class: "empty" }, "No stations yet. Every playlist with 3 or more songs becomes a station."));
+  drawRadioFace();
+}
+function drawRadioFace() {
+  if (!radioMain || !document.body.contains(radioMain) || route().page !== "radio") return;
+  const list = Radio.list, cur = Radio.on ? list.find(s => s.key === Radio.key) : null, song = Radio.on ? nowSong() : null;
+  const pos = f => ((f - 88) / 20 * 100).toFixed(2) + "%";
+  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  put(radioMain, h("h1", null, "Radio"),
+    h("div", { class: "rface" },
+      h("div", { class: "freq" }, cur ? cur.freq.toFixed(1) : "--.-", h("span", null, " FM")),
+      h("div", { class: "st" }, cur ? cur.name : "Pick a station"),
+      h("div", { class: "air" }, song ? [h("span", { class: "live" }, "● LIVE  "), song.title + (song.artist ? " · " + song.artist : "")] : ""),
+      h("div", { class: "rdial" }, list.map(st => h("div", { class: "mk" + (cur && st.key === cur.key ? " on" : ""), style: "left:" + pos(st.freq) })),
+        cur ? h("div", { class: "needle", style: "left:" + pos(cur.freq) }) : null)),
+    h("div", { class: "rlist" }, list.map(st => h("button", { class: "rst" + (cur && st.key === cur.key ? " on" : ""), "data-f": "", "data-k": "radio-" + st.key,
+      onclick: () => Radio.on && st.key === Radio.key ? Radio.off() : Radio.tune(st.key) },
+      h("div", { class: "f" }, st.freq.toFixed(1)),
+      h("div", null, h("div", { class: "n" }, st.name + (st.kind === "mix" ? " ✦" : "")),
+        h("div", { class: "m" }, st.now ? "Now: " + st.now.title + (st.now.artist ? " · " + st.now.artist : "") : plural(st.songs, "song")))))),
+    h("p", { class: "empty", style: "margin-top:1.4rem" }, "Each playlist is on air all day, in a new order every day. Next / previous change station. Select the station that's on to turn the radio off."));
+  if (keep) { const el = radioMain.querySelector('[data-k="' + keep + '"]'); if (el) el.focus(); }
+}
+setInterval(() => { if (radioMain && route().page === "radio" && document.visibilityState === "visible") Radio.stations().then(drawRadioFace).catch(() => {}); }, 20000);
+const PAGES = {
+  home: pageHome, playlists: pagePlaylists, songs: pageSongs, search: pageSearch,
+  albums: m => pageGrid(m, "Albums", "api/albums?sort=title", "albums", cardAlbum),
+  artists: m => pageGrid(m, "Artists", "api/artists", "artists", cardArtist),
+  album: pageAlbum, playlist: pagePlaylist, artist: pageArtist, mix: pageMix, radio: pageRadio,
+};
+const focusMemory = {};
+let lastHash = null;
+async function show() {
+  const r = route();
+  if (r.page === "np") {
+    if (!V().song) { location.hash = "#/"; return; }
+    $("#np").classList.add("show"); document.body.classList.add("np-open"); drawNp(); drawRail(); return;
+  }
+  $("#np").classList.remove("show"); document.body.classList.remove("np-open");
+  if (lastHash === location.hash) { drawRail(); return; }       // closed Now Playing: the page is still there
+  const main = $("#main");
+  if (lastHash) {
+    const inMain = focusables().filter(el => main.contains(el));
+    focusMemory[lastHash] = { i: inMain.indexOf(document.activeElement), y: window.scrollY };
+  }
+  lastHash = location.hash;
+  drawRail();
+  put(main, h("div", { style: "padding-top:20vh;text-align:center" }, h("span", { class: "spin" })));
+  window.scrollTo(0, 0);
+  if (!["album", "playlist", "artist"].includes(r.page)) { const s = nowSong(); tintPage(s && s.art ? s.id : null); lastTint = s ? s.id : null; }
+  try { await (PAGES[r.page] || pageHome)(main, r.arg); }
+  catch (e) {
+    if (e instanceof AuthNeeded) return showLogin();
+    put(main, h("h1", null, "Hmm."), h("p", { class: "sub" }, e.message || "Couldn't reach Astra. Is the computer on?"),
+      h("div", { class: "btns" }, h("button", { class: "btn primary", "data-f": "", onclick: () => { lastHash = null; show(); } }, "Try again")));
+  }
+  // put the focus back where it was on this page, or on the first thing
+  const all = focusables().filter(el => main.contains(el));
+  const mem = focusMemory[location.hash];
+  const el = (mem && mem.i >= 0 && all[mem.i]) || main.querySelector('[data-k="play"]') || all[0];
+  if (el && document.activeElement && document.activeElement.tagName !== "INPUT") el.focus({ preventScroll: true });
+  if (mem) window.scrollTo(0, mem.y);
+  drawPlayer();
+}
+window.addEventListener("hashchange", show);
+// anything that finds out the TV needs signing in (a button, a song) shows the sign-in screen
+window.addEventListener("unhandledrejection", e => {
+  if (e.reason instanceof AuthNeeded) { e.preventDefault(); showLogin(); }
+  else if (e.reason && e.reason.message) { e.preventDefault(); toast(e.reason.message); }
+});
+// sign in first: without this every list just comes back empty
+async function start() {
+  try { await api("api/status"); }
+  catch (e) {
+    if (e instanceof AuthNeeded) return showLogin();
+    put($("#main"), h("h1", null, "Can't reach Astra"), h("p", { class: "sub" }, "Is Astra open on the computer? " + (e.message || "")),
+      h("div", { class: "btns" }, h("button", { class: "btn primary", "data-f": "", onclick: start }, "Try again")));
+    drawRail(); return;
+  }
+  lastHash = null; show(); if (!onTv()) Remote.poll();
+}
+start();
+</script>
+</body>
+</html>

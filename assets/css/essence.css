@@ -563,3 +563,10 @@ em.accent { font-style: italic; color: var(--gold-lit); }
 .lnr-soon { position: absolute; left: 32px; bottom: 30px; width: 176px; height: 50px; border-radius: 999px; display: grid; place-items: center; font-weight: 600;
   color: rgba(236, 232, 223, .5); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); }
 .lnr-foot { position: absolute !important; left: 48px; right: 48px; bottom: 22px; display: flex; justify-content: space-between; font-size: 12.5px; color: rgba(236, 232, 223, .5); }
+
+/* Theme buttons (Astra page, Try it) */
+.theme-switch { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 auto 28px; }
+.theme-switch button { font: 600 14px/1 "Inter", sans-serif; color: #e6e3ff; background: #ffffff0d; border: 1px solid #ffffff26; border-radius: 999px; padding: 11px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: background .2s, border-color .2s, color .2s; }
+.theme-switch button i { width: 10px; height: 10px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 10px var(--sw); }
+.theme-switch button[aria-pressed="true"] { background: #fff; color: #120a24; border-color: #fff; }
+.theme-switch button:focus-visible { outline: 2px solid #b58cff; outline-offset: 3px; }

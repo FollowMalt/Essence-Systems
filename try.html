@@ -3,17 +3,17 @@ layout: default
 title: Try the apps
 description: Try Astra and Allura in your browser before you download. Working demos with made-up music and example conversations.
 body_class: try
-styles: [/assets/css/astra-ui.css, /assets/css/try.css]
+styles: [/assets/css/try.css]
 ---
-<!-- Working demos: Astra is built from the HTML rebuilds in _includes/astra-ui.html.
-     All music is made up (_data/astra_demo.yml), Allura is her real phone app (allura/phone) with sample chats.
-     Nothing is saved or sent anywhere. The behaviour lives in assets/js/try.js. -->
+<!-- Working demos, each in its own frame. Astra's phone and TV are its real pages (astra/app, installed by tools/astra-app.py) and the
+     computer window is a close rebuild (astra/computer), all playing the demo songs in astra/preview. Allura is her real phone app
+     (allura/phone) with sample chats. Nothing is saved or sent anywhere. The buttons around the frames live in assets/js/try.js. -->
 <section class="try-hero">
   <div class="try-glow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container try-hero-inner">
     <p class="eyebrow reveal">Try before you download</p>
     <h1 class="display reveal">Play with the apps, <em>right here.</em></h1>
-    <p class="lede reveal">These are working demos of Astra and Allura that run in your browser. Click around, play songs, tune the radio, and look through Allura's real phone app. The music and conversations are made up, and nothing you do here is saved or sent anywhere.</p>
+    <p class="lede reveal">These are working demos of Astra and Allura that run in your browser. Click around, play songs, tune the radio, and look through Allura's real phone app. Allura's conversations are made up, and nothing you do here is saved or sent anywhere.</p>
     <div class="actions reveal">
       <a class="btn try-btn-astra" href="#astra">Try Astra <span class="arrow">↓</span></a>
       <a class="btn btn--ghost" href="#allura">Try Allura <span class="arrow">↓</span></a>
@@ -22,57 +22,75 @@ styles: [/assets/css/astra-ui.css, /assets/css/try.css]
 </section>
 
 {%- comment -%} ───────────────────────── ASTRA ───────────────────────── {%- endcomment -%}
-<section class="try-app try-astra" id="astra" data-try-astra>
+<section class="try-app try-astra" id="astra" data-try-astra data-desk="{{ '/astra/computer/index.html' | relative_url }}" data-phone="{{ '/astra/app/index.html' | relative_url }}" data-tv="{{ '/astra/app/tv.html' | relative_url }}">
   <div class="container">
     <div class="try-head">
       <div>
         <p class="eyebrow">Astra demo</p>
         <h2 class="title">Your music, <em class="ax-em">your way.</em></h2>
-        <p class="lede">Play a song, open Now Playing, drag the EQ, tune Astra Radio, sync a Walkman or make a playlist cover. Every screen works.</p>
+        <p class="lede">The phone and TV are Astra's real screens, running right here. The computer is a close copy of the Windows app. It's loaded with {{ site.data.astra_library.albums | size }} albums, including real songs by Komiku, Monplaisir and Kevin MacLeod, and they all play.</p>
       </div>
       <div class="try-modes" role="group" aria-label="Which version of Astra">
         <button type="button" data-mode="desk" aria-pressed="true">Computer</button>
         <button type="button" data-mode="phone" aria-pressed="false">Phone</button>
+        <button type="button" data-mode="tv" aria-pressed="false">TV</button>
       </div>
+    </div>
+    <div class="theme-switch try-themes" role="group" aria-label="Pick a living theme" data-try-themes>
+      <span class="try-themes-label">Living theme</span>
+      <button type="button" data-theme="cosmos" aria-pressed="false" style="--sw:#b58cff"><i></i>Cosmos</button>
+      <button type="button" data-theme="classic" aria-pressed="true" style="--sw:#8f7cff"><i></i>Classic</button>
+      <button type="button" data-theme="retro" aria-pressed="false" style="--sw:#ff4fa3"><i></i>Retro</button>
+      <button type="button" data-theme="future" aria-pressed="false" style="--sw:#3ef0ff"><i></i>Futuristic</button>
+      <button type="button" data-theme="koi" aria-pressed="false" style="--sw:#ff7b2e"><i></i>Koi pond</button>
+      <button type="button" data-theme="window" aria-pressed="false" style="--sw:#cfe3ff"><i></i>Outside</button>
     </div>
 
     <div class="try-stage" data-stage="desk">
-      <div class="theme-switch try-themes" role="group" aria-label="Pick a living theme" data-try-themes>
-        <span class="try-themes-label">Living theme</span>
-        <button type="button" data-theme="cosmos" aria-pressed="true" style="--sw:#b58cff"><i></i>Cosmos</button>
-        <button type="button" data-theme="classic" aria-pressed="false" style="--sw:#8f7cff"><i></i>Classic</button>
-        <button type="button" data-theme="retro" aria-pressed="false" style="--sw:#ff4fa3"><i></i>Retro</button>
-        <button type="button" data-theme="future" aria-pressed="false" style="--sw:#3ef0ff"><i></i>Futuristic</button>
-        <button type="button" data-theme="koi" aria-pressed="false" style="--sw:#ff7b2e"><i></i>Koi pond</button>
-        <button type="button" data-theme="outside" aria-pressed="false" style="--sw:#cfe3ff"><i></i>Outside</button>
-      </div>
-      <div class="try-frame try-frame--astra" data-astra-desk>
-        {% include screen.html ui="home" theme="cosmos" label="Astra demo" %}
-        <div class="try-toast" role="status" aria-live="polite"></div>
-      </div>
+      <div class="try-fit try-fit--desk" data-fit="1440"><iframe title="Astra on the computer, working demo" width="1440" height="900" allow="autoplay"></iframe></div>
       <ul class="try-tips">
         <li><b>Click any song</b> to play it, then the cover in the player bar for Now Playing.</li>
-        <li><b>Now Playing</b> has timed lyrics and a 10-band EQ you can drag.</li>
-        <li><b>Home</b> has Astra Radio, Rewind and Smart Library. <b>Devices</b> syncs a made-up Walkman.</li>
+        <li><b>Now Playing</b> has timed lyrics on Velvet Orbit, Tidepool and Golden Hour, and a 10-band EQ you can drag.</li>
+        <li><b>Home</b> has Astra Radio, Rewind and Smart Library. <b>Devices</b> syncs a pretend Walkman.</li>
       </ul>
     </div>
 
     <div class="try-stage" data-stage="phone" hidden>
       <div class="try-phone-wrap">
         <div class="try-switch" role="group" aria-label="Phone screens" data-phone-tabs>
-          <button type="button" data-screen="phone-library" aria-pressed="true">Library</button>
-          <button type="button" data-screen="phone" aria-pressed="false">Now Playing</button>
-          <button type="button" data-screen="phone-lyrics" aria-pressed="false">Lyrics</button>
-          <button type="button" data-screen="phone-radio" aria-pressed="false">Radio</button>
-          <button type="button" data-screen="phone-cover" aria-pressed="false">Cover maker</button>
+          <button type="button" data-hash="#/library" aria-pressed="true">Library</button>
+          <button type="button" data-hash="#/album/Velvet%20Orbit" aria-pressed="false">Album</button>
+          <button type="button" data-hash="#/playlists" aria-pressed="false">Playlists</button>
+          <button type="button" data-hash="#/radio" aria-pressed="false">Radio</button>
+          <button type="button" data-hash="#/smart" aria-pressed="false">Smart Library</button>
+          <button type="button" data-hash="#/rewind/year" aria-pressed="false">Rewind</button>
         </div>
-        <div class="try-frame try-frame--phone" data-astra-phone>
-          <figure class="device device--phone"><div class="device-screen" data-phone-screen></div></figure>
-          <div class="try-toast" role="status" aria-live="polite"></div>
-        </div>
-        <p class="try-note">The phone screens come from Astra on iPhone and Android, which streams your library from your computer.</p>
+        <div class="try-al-phone try-ax-phone" data-fit="390"><iframe title="Astra's phone app, working demo" width="390" height="844" allow="autoplay"></iframe></div>
+        <p class="try-note">This is Astra's real phone page, the one you open on an iPhone or Android. Tap a song, then tap the player at the bottom to open Now Playing. At home it streams your own library from your computer.</p>
       </div>
     </div>
+
+    <div class="try-stage" data-stage="tv" hidden>
+      <div class="try-tv">
+        <div class="try-fit try-fit--tv" data-fit="1920"><iframe title="Astra on the TV, working demo" width="1920" height="1080" allow="autoplay"></iframe></div>
+        <div class="try-remote" role="group" aria-label="TV remote">
+          <button type="button" data-key="ArrowUp" aria-label="Up">▲</button>
+          <button type="button" data-key="ArrowLeft" aria-label="Left">◀</button>
+          <button type="button" data-key="Enter" class="ok">OK</button>
+          <button type="button" data-key="ArrowRight" aria-label="Right">▶</button>
+          <button type="button" data-key="ArrowDown" aria-label="Down">▼</button>
+          <button type="button" data-key="Escape" class="back">Back</button>
+        </div>
+      </div>
+      <p class="try-note">Use the remote, your arrow keys and Enter, or just click. This is what Astra looks like on a Fire TV.</p>
+    </div>
+    <p class="try-note">Music plays out loud when you press play.</p>
+    <details class="try-credits"><summary>Music credits</summary>
+      <ul>{% for a in site.data.astra_library.albums %}{% if a.sources %}
+        <li>{% for s in a.songs %}“{{ s }}”{% unless forloop.last %}, {% endunless %}{% endfor %} by <a href="{{ a.link }}" rel="noopener">{{ a.artist }}</a>, licensed under <a href="{{ a.licenseLink }}" rel="noopener">{{ a.license }}</a>.</li>{% endif %}{% endfor %}
+      </ul>
+      <p>These files were compressed to load faster, and we drew the covers for this page. The artists aren't connected with Essence. Every other song, artist and cover was made up for this demo.</p>
+    </details>
   </div>
 </section>
 
@@ -123,14 +141,4 @@ styles: [/assets/css/astra-ui.css, /assets/css/try.css]
   </div>
 </section>
 
-{%- comment -%} Screens the demos swap in. Rendered once here, copied in by try.js. {%- endcomment -%}
-<div hidden aria-hidden="true">
-  {% assign desk = "home,songs,albums,artist,playlists,nowplaying,lyrics,eq,radio,smart,devices,device,rewind" | split: "," %}
-  {% for v in desk %}<template data-ax-view="{{ v }}">{% include astra-ui.html view=v %}</template>
-  {% endfor %}
-  {% assign phone = "phone,phone-lyrics,phone-radio,phone-library,phone-cover" | split: "," %}
-  {% for v in phone %}<template data-ax-view="{{ v }}">{% include astra-ui.html view=v %}</template>
-  {% endfor %}
-</div>
-<script type="application/json" id="astra-demo-data">{{ site.data.astra_demo | jsonify }}</script>
 <script src="{{ '/assets/js/try.js' | relative_url }}" defer></script>
