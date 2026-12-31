@@ -52,7 +52,9 @@
     return { name: a.name, artist: a.artist, year: a.year, art: true, songs: mine, ar, cover: a.cover };
   });
   const byTitle = (t) => songs.find((s) => s.title === t), byId = (n) => songs.find((s) => s.id === +n);
-  const recent = () => songs.slice().reverse();
+  // newest first, mixing the last three albums so their covers alternate
+  const newest = albums.slice(-3).reverse(), late = new Set(newest.flatMap((a) => a.songs));
+  const recent = () => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => newest.map((a) => a.songs[i]).filter(Boolean)).concat(songs.filter((s) => !late.has(s)).reverse());
   const coverOf = (n) => { const s = byId(n), a = s && albums.find((x) => x.songs.includes(s)); return a ? HERE + "covers/" + a.cover + ".jpg" : ""; };
   let lists = L.playlists.map((p, i) => ({ id: i + 1, name: p.name, accent: p.accent, color: "", cover: "", pinned: false, ids: p.songs.map((t) => byTitle(t)).filter(Boolean).map((s) => s.id) }));
   const secs = (ids) => ids.reduce((n, x) => n + byId(x).duration, 0);
@@ -121,7 +123,7 @@
     { batchId: 1, reason: "You fixed a song", when: "Dec 28, 9:12 PM", count: 1, undone: false, changes: [{ field: "Title", label: "Iron Roses", old: "iron roses (1)", new: "Iron Roses" }] }];
   function applyFix(p) { fixes = fixes.filter((x) => x !== p); applied++;
     history_.unshift({ batchId: Date.now() + p.id, reason: "Smart Library: " + p.reason, when: "Just now", count: p.changes.length, undone: false, changes: p.changes.map((c) => ({ field: c.field, label: p.label, old: c.from, new: c.to })) }); }
-  const settings = { themePreset: "nebula", lightMode: false, reducedEffects: false, smartIntakeOnline: true, version: S.version,
+  const settings = { themePreset: "galaxy", lightMode: false, reducedEffects: false, smartIntakeOnline: true, version: S.version,
     presets: [["nebula", "Nebula"], ["supernova", "Supernova"], ["deepSpace", "Deep Space"], ["aurora", "Aurora"], ["galaxy", "Galaxy"]].map(([key, name]) => ({ key, name })) };
 
   const NO = (error, code) => ({ __code: code || 400, error });

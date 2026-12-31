@@ -13,7 +13,7 @@ styles: [/assets/css/try.css]
   <div class="container try-hero-inner">
     <p class="eyebrow reveal">Try before you download</p>
     <h1 class="display reveal">Play with the apps, <em>right here.</em></h1>
-    <p class="lede reveal">These are working demos of Astra and Allura that run in your browser. Click around, play songs, tune the radio, and look through Allura's real phone app. The songs were made for this demo, the conversations are made up, and nothing you do here is saved or sent anywhere.</p>
+    <p class="lede reveal">These are working demos of Astra and Allura that run in your browser. Click around, play songs, tune the radio, and look through Allura's real phone app. Allura's conversations are made up, and nothing you do here is saved or sent anywhere.</p>
     <div class="actions reveal">
       <a class="btn try-btn-astra" href="#astra">Try Astra <span class="arrow">↓</span></a>
       <a class="btn btn--ghost" href="#allura">Try Allura <span class="arrow">↓</span></a>
@@ -28,7 +28,7 @@ styles: [/assets/css/try.css]
       <div>
         <p class="eyebrow">Astra demo</p>
         <h2 class="title">Your music, <em class="ax-em">your way.</em></h2>
-        <p class="lede">The phone and TV are Astra's real screens, running right here. The computer is a close copy of the Windows app. {{ site.data.astra_library.albums | size }} albums of demo songs are loaded, and they really play.</p>
+        <p class="lede">The phone and TV are Astra's real screens, running right here. The computer is a close copy of the Windows app. It's loaded with {{ site.data.astra_library.albums | size }} albums, including real songs by Komiku, Monplaisir and Kevin MacLeod, and they all play.</p>
       </div>
       <div class="try-modes" role="group" aria-label="Which version of Astra">
         <button type="button" data-mode="desk" aria-pressed="true">Computer</button>
@@ -38,8 +38,8 @@ styles: [/assets/css/try.css]
     </div>
     <div class="theme-switch try-themes" role="group" aria-label="Pick a living theme" data-try-themes>
       <span class="try-themes-label">Living theme</span>
-      <button type="button" data-theme="cosmos" aria-pressed="true" style="--sw:#b58cff"><i></i>Cosmos</button>
-      <button type="button" data-theme="classic" aria-pressed="false" style="--sw:#8f7cff"><i></i>Classic</button>
+      <button type="button" data-theme="cosmos" aria-pressed="false" style="--sw:#b58cff"><i></i>Cosmos</button>
+      <button type="button" data-theme="classic" aria-pressed="true" style="--sw:#8f7cff"><i></i>Classic</button>
       <button type="button" data-theme="retro" aria-pressed="false" style="--sw:#ff4fa3"><i></i>Retro</button>
       <button type="button" data-theme="future" aria-pressed="false" style="--sw:#3ef0ff"><i></i>Futuristic</button>
       <button type="button" data-theme="koi" aria-pressed="false" style="--sw:#ff7b2e"><i></i>Koi pond</button>
@@ -84,7 +84,13 @@ styles: [/assets/css/try.css]
       </div>
       <p class="try-note">Use the remote, your arrow keys and Enter, or just click. This is what Astra looks like on a Fire TV.</p>
     </div>
-    <p class="try-note">Music plays out loud when you press play. The songs, artists and covers were made for this page.</p>
+    <p class="try-note">Music plays out loud when you press play.</p>
+    <details class="try-credits"><summary>Music credits</summary>
+      <ul>{% for a in site.data.astra_library.albums %}{% if a.sources %}
+        <li>{% for s in a.songs %}“{{ s }}”{% unless forloop.last %}, {% endunless %}{% endfor %} by <a href="{{ a.link }}" rel="noopener">{{ a.artist }}</a>, licensed under <a href="{{ a.licenseLink }}" rel="noopener">{{ a.license }}</a>.</li>{% endif %}{% endfor %}
+      </ul>
+      <p>These files were compressed to load faster, and we drew the covers for this page. The artists aren't connected with Essence. Every other song, artist and cover was made up for this demo.</p>
+    </details>
   </div>
 </section>
 

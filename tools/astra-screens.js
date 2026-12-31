@@ -13,13 +13,12 @@ const pc = (q) => "computer/index.html?motion=0&" + q, phone = (h) => "app/index
 const listen = (n, song, lyrics) => async (p) => { await p.locator(".row.song", { hasText: song }).first().click(); await p.locator("#mini").click(); await p.waitForTimeout(n); if (lyrics) { await p.locator(".lyr-btn").click(); await p.waitForTimeout(2500); } };
 
 const SHOTS = [   // [file, address, size, extra step]
-  ["desktop-06-devices", pc("view=devices"), PC], ["desktop-11-device", pc("view=device&arg=2"), PC],
-  ["desktop-12-smart", pc("view=smart"), PC], ["desktop-13-rewind", pc("view=rewind&period=year"), PC],
+  ["demo-devices", pc("view=devices"), PC], ["demo-device", pc("view=device&arg=2"), PC], ["demo-smart", pc("view=smart"), PC],   // (the package's own have an empty Smart Library and one unplugged player)
   ...["cosmos", "classic", "retro", "future", "koi", "window"].map((t) => ["theme-" + t, pc("view=home&theme=" + t), PC]),
   ["phone-01-library", phone("#/library"), PHONE], ["phone-04-playlists", phone("#/playlists"), PHONE], ["phone-05-playlist", phone("#/playlist/1"), PHONE],
   ["phone-06-album", phone("#/album/Velvet%20Orbit"), PHONE], ["phone-09-radio", phone("#/radio"), PHONE, async (p) => { await p.locator(".radio-st").nth(1).click(); await p.waitForTimeout(3500); }],
   ["phone-10-now-playing", phone("#/album/Neon%20Tidepool"), PHONE, listen(14000, "Tidepool")], ["phone-12-lyrics", phone("#/album/Golden%20Hour%20Radio"), PHONE, listen(22000, "Golden Hour", true)],
-  ["tv-01-home", tv(""), TV], ["tv-08-now-playing", tv("#/album/Velvet%20Orbit"), TV, async (p) => { await p.locator(".row", { hasText: "Velvet Orbit" }).first().click(); await p.evaluate(() => { location.hash = "#/np"; }); await p.waitForTimeout(20000); }],
+  ["tv-01-home", tv(""), TV], ["tv-08-now-playing", tv("#/album/Velvet%20Orbit"), TV, async (p) => { await p.locator(".row").nth(2).click(); await p.evaluate(() => { location.hash = "#/np"; }); await p.waitForTimeout(20000); }],
 ];
 
 (async () => {

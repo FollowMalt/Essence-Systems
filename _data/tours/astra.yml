@@ -23,7 +23,7 @@ steps:
   - eyebrow: "03 · Smart Library"
     headline: "It tidies up. <em>You stay in charge.</em>"
     text: "Missing info, wrong albums, duplicates and covers, all found and shown with evidence. Nothing changes until you press Apply."
-    src: /assets/img/astra/real/desktop-12-smart.jpg
+    src: /assets/img/astra/real/demo-smart.jpg
     bg: "radial-gradient(70% 60% at 50% 100%, #2c2a8f, transparent 70%), radial-gradient(40% 40% at 85% 15%, #3a1b5f, transparent), #05060d"
     callouts:
       - { text: "See what's verified", x: "84%", y: "36%" }
@@ -39,7 +39,7 @@ steps:
   - eyebrow: "05 · Astra Radio · New"
     headline: "Your playlists, <em>on the air.</em>"
     text: "Every playlist is a station on the FM dial, playing all day. Tune in and you join mid-song, on your computer, phone or TV."
-    src: /assets/img/astra/real/desktop-10-radio.jpg
+    src: /assets/img/astra/real/desktop-11-radio.jpg
     bg: "radial-gradient(70% 60% at 50% 100%, #6b3a0f, transparent 70%), radial-gradient(40% 40% at 85% 15%, #3a1b5f, transparent), #07050d"
     callouts:
       - { text: "Tune in mid-song", x: "60%", y: "27%", c: "#ffb347" }
@@ -47,7 +47,7 @@ steps:
   - eyebrow: "06 · Walkman & iPod"
     headline: "Plug it in. <em>It just syncs.</em>"
     text: "Sony Walkmans and iPod shuffles get your playlists, converted to formats they can play. Astra only ever removes what it put there."
-    src: /assets/img/astra/real/desktop-06-devices.jpg
+    src: /assets/img/astra/real/demo-devices.jpg
     bg: "radial-gradient(70% 60% at 50% 100%, #7a1f52, transparent 70%), radial-gradient(40% 40% at 80% 10%, #2a2470, transparent), #07050d"
     callouts:
       - { text: "Auto-sync on plug-in", x: "40%", y: "58%", c: "#FF6FAE" }

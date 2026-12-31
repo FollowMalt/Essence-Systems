@@ -83,3 +83,4 @@
   .try-tips { grid-template-columns: 1fr; }
 }
 .try-themes[hidden] { display: none; }
+.try-credits { max-width: 70ch; margin: 18px auto 0; color: #a3a6c4; font-size: 14px; line-height: 1.6; } .try-credits summary { cursor: pointer; text-align: center; color: #cdb6ff; } .try-credits ul { padding-left: 1.2em; } .try-credits a { color: #e6e3ff; }

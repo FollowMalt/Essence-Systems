@@ -4,7 +4,7 @@ Writes assets/img/astra/real/*.jpg. The package's songs, artists and covers are 
 
 Set HIDE_REPORT = True to paint the sidebar's "Report" button (new in Astra 1.2.5) out of the computer
 screenshots. Astra 1.2.5 is out (30 Dec 2026), so it stays.
-The phone, TV, theme, Smart Library, Devices and Rewind pictures come from tools/astra-screens.js instead.
+The phone, TV, theme, Smart Library and Devices pictures come from tools/astra-screens.js instead.
 """
 import io, os, sys, zipfile
 from PIL import Image
@@ -14,7 +14,7 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "img", "astra", "r
 SHOTS = {  # package screenshot -> site file (and longest side in pixels)
     "desktop-01-home": 1440, "desktop-02-songs": 1440, "desktop-03-albums": 1440, "desktop-04-artists": 1440,
     "desktop-05-playlists": 1440, "desktop-07-settings": 1440, "desktop-08-home-playing": 1440,
-    "desktop-09-now-playing": 1440, "desktop-10-radio": 1440,
+    "desktop-09-now-playing": 1440, "desktop-10-now-playing-lyrics": 1440, "desktop-11-radio": 1440, "desktop-12-rewind": 1440,
 }
 WITH_SIDEBAR = {"desktop-01-home", "desktop-02-songs", "desktop-03-albums", "desktop-04-artists", "desktop-05-playlists",
                 "desktop-06-devices", "desktop-07-settings", "desktop-08-home-playing"}

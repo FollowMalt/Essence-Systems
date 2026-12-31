@@ -1,5 +1,6 @@
-"""Makes the music in the website's Astra demo: one original instrumental for every song in
-_data/astra_library.json. Everything is synthesized here from numbers, so there is no copyright to clear.
+"""Makes the music in the website's Astra demo, one file for every song in _data/astra_library.json.
+Albums with "sources" are real, openly licensed songs: they are downloaded and made smaller (each album says its license
+and credit, and the Try it page shows them). Every other song is an original instrumental synthesized here from numbers.
    python tools/astra-demo-songs.py          (needs numpy and ffmpeg; about a minute)
 Writes astra/preview/songs/song-N.mp3, song-N.bin (the 10 EQ-bar levels, 15 a second, the format Astra's
 own computer app sends: version, bands, fps, then the levels) and _data/astra_lengths.json (seconds)."""
@@ -36,8 +37,27 @@ def add(buf, at, x, g):
     i = int(at * SR)
     if i < len(buf): n = min(len(x), len(buf) - i); buf[i:i + n] += x[:n] * g
 
+def levels(x):                                    # the EQ bars: 10 bands, 15 times a second
+    fps = 15; win = 2048; frames = int(len(x) / SR * fps); f = np.fft.rfftfreq(win, 1 / SR); w = np.hanning(win)
+    pad = np.pad(x, (win // 2, win)); lv = np.zeros((frames, 10))
+    for i in range(frames):
+        s = int(i * SR / fps); m = np.abs(np.fft.rfft(pad[s:s + win] * w))
+        for j, h in enumerate(HZ): lv[i, j] = m[(f >= h * .7) & (f < h * 1.42)].max(initial=0)
+    db = 20 * np.log10(lv + 1e-3); top = np.percentile(db, 98, axis=0)          # each bar uses its own range
+    return bytes([1, 10, fps]) + np.clip((db - top + 30) / 30 * 225, 0, 255).astype(np.uint8).tobytes()
+
+def real(n, title, url):                          # an openly licensed song: same music, smaller file, no tags
+    base = os.path.join(OUT, f"song-{n}"); tmp = base + ".download"
+    subprocess.run(["curl", "-sSfL", "-m", "110", "-o", tmp, url], check=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", tmp, "-map", "0:a", "-map_metadata", "-1", "-ar", "32000", "-b:a", "64k", base + ".mp3"], check=True)
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", tmp, "-map", "0:a", "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"], capture_output=True, check=True).stdout
+    os.remove(tmp); x = np.frombuffer(raw, "<i2") / 32768
+    with open(base + ".bin", "wb") as fh: fh.write(levels(x))
+    return n, round(len(x) / SR, 2)
+
 def make(job):
-    n, album, title = job
+    n, album, title, url = job
+    if url: return real(n, title, url)
     st, r = STYLE[album % len(STYLE)], np.random.default_rng(zlib.crc32(title.encode()))
     beat = 60 / (st["bpm"] * r.uniform(.96, 1.04)); bar = beat * 4
     prog = PROGS[r.integers(len(PROGS))]; bars = int(round(r.uniform(80, 108) / bar / 4)) * 4
@@ -77,21 +97,14 @@ def make(job):
     os.makedirs(OUT, exist_ok=True); base = os.path.join(OUT, f"song-{n}")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-b:a", "40k", base + ".mp3"],
                    input=(x * 32767).astype("<i2").tobytes(), check=True)
-    fps = 15; win = 2048; frames = int(len(x) / SR * fps); f = np.fft.rfftfreq(win, 1 / SR); w = np.hanning(win)
-    pad = np.pad(x, (win // 2, win)); lv = np.zeros((frames, 10))
-    for i in range(frames):
-        s = int(i * SR / fps); m = np.abs(np.fft.rfft(pad[s:s + win] * w))
-        for j, h in enumerate(HZ): lv[i, j] = m[(f >= h * .7) & (f < h * 1.42)].max(initial=0)
-    db = 20 * np.log10(lv + 1e-3); top = np.percentile(db, 98, axis=0)          # each bar uses its own range
-    out = np.clip((db - top + 30) / 30 * 225, 0, 255).astype(np.uint8)
-    with open(base + ".bin", "wb") as fh: fh.write(bytes([1, 10, fps]) + out.tobytes())
+    with open(base + ".bin", "wb") as fh: fh.write(levels(x))
     return n, round(len(x) / SR, 2)
 
 if __name__ == "__main__":
     lib = json.load(open(os.path.join(ROOT, "_data", "astra_library.json"), encoding="utf-8"))
     jobs = []; n = 0
     for a, al in enumerate(lib["albums"]):
-        for t in al["songs"]: n += 1; jobs.append((n, a, t))
+        for i, t in enumerate(al["songs"]): n += 1; jobs.append((n, a, t, al["sources"][i] if "sources" in al else ""))
     with ProcessPoolExecutor() as ex: lens = dict(ex.map(make, jobs))
     json.dump([lens[i + 1] for i in range(n)], open(os.path.join(ROOT, "_data", "astra_lengths.json"), "w"))
     print(n, "songs,", round(sum(lens.values()) / 60), "minutes")

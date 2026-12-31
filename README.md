@@ -79,4 +79,4 @@ Then open http://localhost:4000/Essence-Systems/.
 | `astra/preview` | The stand-in for the computer (`demo.js`), the songs and the covers |
 | `_data/astra_library.json` | The demo's albums, playlists, players and lyrics |
 
-After an update, retake the pictures with `node tools/astra-screens.js` (phone, TV, themes and a few computer screens) and `python3 tools/astra-screens.py package.zip` (real computer screenshots). `tools/astra-demo-songs.py` makes the songs again.
+After an update, retake the pictures with `node tools/astra-screens.js` (phone, TV, themes and a few computer screens) and `python3 tools/astra-screens.py package.zip` (real computer screenshots). `tools/astra-demo-songs.py` makes the songs again: made-up albums are synthesized, and albums with `sources` are real songs under open licenses (their credits show on the Try it page and must stay).
