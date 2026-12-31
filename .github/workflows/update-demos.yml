@@ -1,0 +1,95 @@
+# When Jonathan publishes a new Astra (or Allura), this puts its real screens into the "Try it" demos. No pull request needed.
+# Twice an hour it reads the signed note the Essence Launcher reads. Something new is downloaded, checked against its signature,
+# tried in a real browser, and only then put on the site. If a check fails, the site keeps the version it has and an issue says why.
+name: Update the Try it demos
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+  pull_request:       # a pull request that touches the demos gets the same browser check, and publishes nothing
+    paths: [".github/workflows/update-demos.yml", "_data/**", "allura/**", "astra/**", "tools/**", "try.html"]
+
+concurrency: update-demos-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+
+permissions:
+  contents: write   # save the new pages
+  pages: write      # ask GitHub Pages to publish them
+  issues: write     # say so when a release doesn't work in the demo
+
+jobs:
+  update:
+    if: github.repository_owner == 'FollowMalt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        app: [astra, allura]
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+          persist-credentials: false
+
+      - name: Is there a new release?
+        id: new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 tools/update-demos.py check "$APP")
+          title="The Try it demo couldn't take $APP $version"
+          if [ -n "$version" ]; then
+            # one try per version: while its issue is open, wait (closing the issue tries again)
+            open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json title --jq '.[].title')
+            if grep -qxF "$title" <<< "$open"; then echo "$title. Its issue is still open."; version=""; fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+
+      - name: Get the browser and the site builder
+        if: steps.new.outputs.version || github.event_name == 'pull_request'
+        run: |
+          (cd "$RUNNER_TEMP" && npm install --no-save --ignore-scripts playwright@1.66.1 && npx playwright install --with-deps chromium) &
+          browser=$!
+          sudo gem install jekyll -v 4.4.1 --no-document
+          wait $browser
+
+      - name: Put it in and try it
+        id: try
+        if: steps.new.outputs.version || github.event_name == 'pull_request'
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        run: |
+          set -o pipefail
+          { python3 tools/update-demos.py install "$APP" && jekyll build -q &&
+            NODE_PATH="$RUNNER_TEMP/node_modules" node tools/check-demos.js "$APP"; } 2>&1 | tee "$RUNNER_TEMP/result.txt"
+
+      - name: Put it on the site
+        if: steps.try.outcome == 'success' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.new.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _data/demos.json astra/app astra/computer/scenes.js allura/phone
+          git commit -m "Try it demo: $APP $VERSION"
+          gh auth setup-git
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      - name: Say what went wrong
+        if: steps.try.outcome == 'failure' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.new.outputs.title }}
+        run: |
+          { echo "The site still shows the last version that worked. These are the last lines of the check:"
+            echo; tail -n 25 "$RUNNER_TEMP/result.txt" | sed 's/^/    /'
+            echo; echo "Close this issue to try the same version again. A newer release is tried on its own."
+            echo; echo "[Full log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"; } > "$RUNNER_TEMP/issue.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md" --assignee "$GITHUB_REPOSITORY_OWNER"

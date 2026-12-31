@@ -1,6 +1,7 @@
-"""Puts Astra's REAL phone and TV pages on the website, from Astra's look package.
-   python tools/astra-app.py path/to/astra-look-X.Y.Z.zip
-Copies phone-and-tv/ into astra/app/ and sample-covers/ into astra/preview/covers/, and the computer app's scenes.js into astra/computer/. The only change to the two pages
+"""Puts Astra's REAL phone and TV pages on the website, from a release (Astra-X.Y.Z-windows.zip) or a look package.
+   python tools/astra-app.py path/to/the.zip
+New releases go in by themselves (tools/update-demos.py runs this), so this is only needed by hand for a look package.
+Copies phone-and-tv/ (ui/phone/ in a release) into astra/app/ and sample-covers/ into astra/preview/covers/, and the computer app's scenes.js into astra/computer/. The only change to the two pages
 is one added line that loads the demo (astra/preview/), which stands in for the computer. Don't edit astra/app by hand:
 run this again with the newer package. Then run tools/astra-screens.js to retake the pictures."""
 import os, sys, zipfile
@@ -13,7 +14,7 @@ def main(path):
     os.makedirs(app, exist_ok=True); os.makedirs(covers, exist_ok=True); done = []
     with zipfile.ZipFile(path) as z:
         for n in z.namelist():
-            folder, _, name = n.replace("\\", "/").rpartition("/"); folder = folder.rsplit("/", 1)[-1]
+            folder, _, name = n.replace("\\", "/").rpartition("/"); top = folder.endswith("_internal/ui"); folder = "phone-and-tv" if folder.endswith("_internal/ui/phone") else "computer-app" if top else folder.rsplit("/", 1)[-1]
             if folder == "phone-and-tv" and name and name != "sw.js":
                 data = z.read(n)
                 if name in PAGES:
