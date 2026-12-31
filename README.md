@@ -74,9 +74,17 @@ Then open http://localhost:4000/Essence-Systems/.
 
 | Folder | What it is |
 | --- | --- |
-| `astra/app` | Astra's real phone and TV pages. Never edit them here; install a newer look package with `python3 tools/astra-app.py astra-look-X.Y.Z.zip` |
+| `astra/app` | Astra's real phone and TV pages. Never edit them here: new releases go in by themselves (see below) |
 | `astra/computer` | A rebuild of the Windows app at 1440 x 900 (`scenes.js` is Astra's own, also installed by the tool above) |
 | `astra/preview` | The stand-in for the computer (`demo.js`), the songs and the covers |
 | `_data/astra_library.json` | The demo's albums, playlists, players and lyrics |
 
 After an update, retake the pictures with `node tools/astra-screens.js` (phone, TV, themes and a few computer screens) and `python3 tools/astra-screens.py package.zip` (real computer screenshots). `tools/astra-demo-songs.py` makes the songs again: made-up albums are synthesized, and albums with `sources` are real songs under open licenses (their credits show on the Try it page and must stay).
+
+## The demos update themselves
+
+`.github/workflows/update-demos.yml` runs twice an hour. When the signed note the Essence Launcher reads (`astra-latest/astra.json`) has a newer version than `_data/demos.json`, it downloads that release, checks it against its signature, puts its phone and TV pages and moving backgrounds in, tries them in a real browser (`tools/check-demos.js`), and publishes. If a check fails, the site keeps the last version that worked and an issue is opened. To run it right away: Actions, "Update the Try it demos", Run workflow.
+
+It can't update the computer window's layout (a rebuild, because the real one can't run in a browser) or the pictures on the other pages.
+
+Allura is ready to join: when her signed `allura-latest/allura.json` is out, put her public key in `_data/demos.json`. Her release needs her phone app folder, best with its `preview/` folder of sample chats.

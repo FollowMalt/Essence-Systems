@@ -1,0 +1,12 @@
+{
+  "astra": {
+    "version": "1.2.6",
+    "note": "https://github.com/FollowMalt/Essence-Systems/releases/download/astra-latest/astra.json",
+    "key": "a00768abed45830fd1e94ef0a5c174629ef2f71302159b84ab6826617e56293e"
+  },
+  "allura": {
+    "version": "0.2.100",
+    "note": "https://github.com/FollowMalt/Essence-Systems/releases/download/allura-latest/allura.json",
+    "key": ""
+  }
+}
