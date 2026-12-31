@@ -1,7 +1,6 @@
 {%- comment -%}
   Device frame. Use one of:
     src="/assets/img/astra/library.png"   a real screenshot
-    ui="albums"                           the HTML rebuild of Astra (see _includes/astra-ui.html for every view)
     app="allura" real="desk-chat"         Allura's REAL screens (see _includes/allura-real.html); live="screen=chat&play=1" for the live app
     app="allura" ui="chat"                the old HTML rebuild of Allura (_includes/allura-ui.html), no longer used
   With neither, a labelled placeholder is shown.
@@ -11,7 +10,6 @@
     {% if include.src %}<img src="{{ include.src | relative_url }}" alt="{{ include.label }}" loading="lazy">
     {% elsif include.app == "allura" and include.real %}{% include allura-real.html shot=include.real live=include.live theme=include.theme %}<span class="sr-only">{{ include.label }}</span>
     {% elsif include.ui and include.app == "allura" %}{% include allura-ui.html view=include.ui %}<span class="sr-only">{{ include.label }}</span>
-    {% elsif include.ui %}{% include astra-ui.html view=include.ui theme=include.theme %}<span class="sr-only">{{ include.label }}</span>
     {% else %}<div class="screen-placeholder"><span>{{ include.label }}</span><small>Screenshot coming soon</small></div>{% endif %}
   </div>
 </figure>

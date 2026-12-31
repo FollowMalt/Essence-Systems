@@ -67,3 +67,16 @@ bundle exec jekyll serve
 ```
 
 Then open http://localhost:4000/Essence-Systems/.
+
+## The Astra demo
+
+`try.html` runs Astra in frames, with demo songs made for this site:
+
+| Folder | What it is |
+| --- | --- |
+| `astra/app` | Astra's real phone and TV pages. Never edit them here; install a newer look package with `python3 tools/astra-app.py astra-look-X.Y.Z.zip` |
+| `astra/computer` | A rebuild of the Windows app at 1440 x 900 (`scenes.js` is Astra's own, also installed by the tool above) |
+| `astra/preview` | The stand-in for the computer (`demo.js`), the songs and the covers |
+| `_data/astra_library.json` | The demo's albums, playlists, players and lyrics |
+
+After an update, retake the pictures with `node tools/astra-screens.js` (phone, TV, themes and a few computer screens) and `python3 tools/astra-screens.py package.zip` (real computer screenshots). `tools/astra-demo-songs.py` makes the songs again.

@@ -1,9 +1,10 @@
-"""Makes the Astra pictures the website uses, from Astra's look package (astra-look-X.Y.Z.zip).
+"""Copies Astra's real computer screenshots from its look package (astra-look-X.Y.Z.zip).
 Run it again when a newer package comes:   python tools/astra-screens.py path/to/astra-look.zip
 Writes assets/img/astra/real/*.jpg. The package's songs, artists and covers are all made up.
 
 Set HIDE_REPORT = True to paint the sidebar's "Report" button (new in Astra 1.2.5) out of the computer
-screenshots. Astra 1.2.5 is out (30 Dec 2026), so it stays. The phone's "More" screen also shows it.
+screenshots. Astra 1.2.5 is out (30 Dec 2026), so it stays.
+The phone, TV, theme, Smart Library, Devices and Rewind pictures come from tools/astra-screens.js instead.
 """
 import io, os, sys, zipfile
 from PIL import Image
@@ -14,9 +15,6 @@ SHOTS = {  # package screenshot -> site file (and longest side in pixels)
     "desktop-01-home": 1440, "desktop-02-songs": 1440, "desktop-03-albums": 1440, "desktop-04-artists": 1440,
     "desktop-05-playlists": 1440, "desktop-07-settings": 1440, "desktop-08-home-playing": 1440,
     "desktop-09-now-playing": 1440, "desktop-10-radio": 1440,
-    "phone-01-library": 844 * 2, "phone-02-albums": 844 * 2, "phone-04-playlists": 844 * 2, "phone-05-playlist": 844 * 2,
-    "phone-06-album": 844 * 2, "phone-07-smart": 844 * 2, "phone-09-radio": 844 * 2, "phone-11-more": 844 * 2,
-    "tv-01-home": 1600, "tv-05-album": 1600, "tv-06-radio": 1600, "tv-08-now-playing": 1600,
 }
 WITH_SIDEBAR = {"desktop-01-home", "desktop-02-songs", "desktop-03-albums", "desktop-04-artists", "desktop-05-playlists",
                 "desktop-06-devices", "desktop-07-settings", "desktop-08-home-playing"}

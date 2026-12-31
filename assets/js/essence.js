@@ -102,7 +102,7 @@ filters.forEach((btn) => {
   });
 });
 
-/* Astra UI rebuild: scale the 1280×800 canvas to whatever frame it sits in */
+/* Rebuilt app windows (Allura, the launcher): scale the 1280×800 canvas to whatever frame it sits in */
 const astraUIs = document.querySelectorAll("[data-astra-ui]");
 if (astraUIs.length && "ResizeObserver" in window) {
   const ro = new ResizeObserver((entries) => {
@@ -177,13 +177,13 @@ document.querySelectorAll("[data-words]").forEach((el) => {
 // Living themes switcher on the Astra page
 document.querySelectorAll("[data-theme-switch]").forEach((group) => {
   const section = group.closest("section");
-  const screen = section && section.querySelector("[data-theme-target]");
+  const screen = section && section.querySelector(".theme-stage img");
   if (!screen) return;
   group.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-theme]");
     if (!btn) return;
     const t = btn.dataset.theme;
-    screen.className = screen.className.replace(/\bax-th-\S+/g, "").trim() + " ax-th-" + t;
+    screen.src = group.dataset.shots + t + ".jpg";
     group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     section.querySelectorAll("[data-note]").forEach((n) => { n.hidden = n.dataset.note !== t; });
   });

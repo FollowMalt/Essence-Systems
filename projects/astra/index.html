@@ -3,10 +3,10 @@ layout: default
 title: Astra
 description: Astra is a music player and library manager for Windows that turns the songs you own into a streaming-style experience, on your computer, your phone, your TV and your Walkman or iPod.
 body_class: product-astra
-styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
+styles: [/assets/css/tour.css, /assets/css/astra.css]
 ---
-<!-- App screens are real Astra screenshots (assets/img/astra/real, made by tools/astra-screens.py from Astra's look package, made-up music).
-     Smart Library, Devices, Rewind and the living-theme switcher still use the HTML rebuild (_includes/astra-ui.html): the package has no computer screenshots of those. -->
+<!-- App pictures are in assets/img/astra/real, all with demo music. Computer: real screenshots (tools/astra-screens.py), except Smart Library,
+     Devices, Rewind and the themes, which come from the rebuild in astra/computer. Phone and TV: Astra's real pages. (tools/astra-screens.js) -->
 {% include tour.html tour=site.data.tours.astra %}
 
 <section class="section astra-intro">
@@ -36,22 +36,22 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
   <div class="container">
     <div class="section-head center"><p class="eyebrow reveal">Living themes · Astra 1.2</p><h2 class="title reveal">Astra, <em class="ax-em">alive.</em></h2>
       <p class="lede reveal">The background moves, and it takes on the colors of the song that's playing. When the song changes, the colors fade into the new ones. Themes restyle the whole app too: the cards, headings and corners. Pick one below.</p></div>
-    <div class="theme-switch reveal" role="group" aria-label="Pick a theme" data-theme-switch>
+    <div class="theme-switch reveal" role="group" aria-label="Pick a theme" data-theme-switch data-shots="{{ '/assets/img/astra/real/theme-' | relative_url }}">
       <button type="button" data-theme="cosmos" aria-pressed="true" style="--sw:#b58cff"><i></i>Cosmos</button>
       <button type="button" data-theme="classic" aria-pressed="false" style="--sw:#8f7cff"><i></i>Classic</button>
       <button type="button" data-theme="retro" aria-pressed="false" style="--sw:#ff4fa3"><i></i>Retro</button>
       <button type="button" data-theme="future" aria-pressed="false" style="--sw:#3ef0ff"><i></i>Futuristic</button>
       <button type="button" data-theme="koi" aria-pressed="false" style="--sw:#ff7b2e"><i></i>Koi pond</button>
-      <button type="button" data-theme="outside" aria-pressed="false" style="--sw:#cfe3ff"><i></i>Outside</button>
+      <button type="button" data-theme="window" aria-pressed="false" style="--sw:#cfe3ff"><i></i>Outside</button>
     </div>
-    <div class="theme-stage reveal">{% include screen.html ui="home" theme="cosmos" label="Astra with a living theme" %}</div>
+    <div class="theme-stage reveal">{% include screen.html src="/assets/img/astra/real/theme-cosmos.jpg" label="Astra with a living theme" %}</div>
     <div class="theme-notes" aria-live="polite">
       <p data-note="cosmos"><b>Cosmos.</b> Deep black space with real-looking stars that twinkle, a faint Milky Way tinted by the song, and the odd shooting star.</p>
       <p data-note="classic" hidden><b>Classic.</b> The familiar Astra look, with softer, rounder cards.</p>
       <p data-note="retro" hidden><b>Retro, 1985.</b> A striped sunset going down into the ocean, palms swaying, and an Art Deco hotel in pink and teal neon with a flickering "ASTRA" sign. Cards get pink neon edges and teal italic headings.</p>
       <p data-note="future" hidden><b>Futuristic.</b> A city at night in the rain, with neon signs that buzz and drop out, flying cars, searchlights and a hologram billboard. Cards get sharp corners, a cyan glow and monospace headings.</p>
       <p data-note="koi" hidden><b>Koi pond.</b> You're looking down into a pond. The koi cruise, rest, dart off and come up to kiss the surface, light dances on the bottom, and petals drift on the water. It rains on the pond when it's raining where you are. Cards look like frosted glass.</p>
-      <p data-note="outside" hidden><b>Outside.</b> A field in the real weather where you are, with wind, clouds, rain, snow, fog, storms, sunrise and sunset, and the moon and stars at night. The weather lands on Astra itself: snow piles up on the cards, rain drips off their edges and leaves rest on them. "Try any weather" lets you preview it all.</p>
+      <p data-note="window" hidden><b>Outside.</b> A field in the real weather where you are, with wind, clouds, rain, snow, fog, storms, sunrise and sunset, and the moon and stars at night. The weather lands on Astra itself: snow piles up on the cards, rain drips off their edges and leaves rest on them. "Try any weather" lets you preview it all.</p>
     </div>
     <ul class="theme-facts">
       <li><b>Easy on the battery.</b> Effects can be set to Full, Balanced or Still. Nothing moves while Astra is minimized, and Battery saver keeps it still on the phone.</li>
@@ -129,7 +129,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p>Smart Library finds missing details, wrong albums, missing covers and duplicates, and shows the evidence for every suggestion. Nothing changes until you press Apply, and everything can be undone.</p>
       <ul class="feature-points"><li>Checks songs against online catalogs</li><li>Merges duplicates and tidies albums</li><li>Full history with undo</li></ul>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html ui="smart" label="Astra Smart Library" %}</div>
+    <div class="feature-media reveal" data-grow>{% include screen.html src="/assets/img/astra/real/desktop-12-smart.jpg" label="Astra Smart Library" %}</div>
   </div>
 </section>
 
@@ -141,7 +141,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p>Sony Walkmans, including Japanese models, and iPod shuffles get your playlists in formats they can play. In 1.1 every player gets a compact card with how full it is and the things you do most. Everything else lives on that player's own page: previews, backups, playlists, audio quality and wallpapers.</p>
       <ul class="feature-points"><li>Auto-sync when a player is plugged in</li><li>Ten original wallpapers, or your own photo</li><li>Astra only ever removes what it put there</li></ul>
     </div>
-    <div class="feature-media feature-media--stack reveal" data-grow>{% include screen.html ui="devices" label="Astra devices" %}{% include screen.html ui="device" label="A Walkman's own page in Astra" class="device--back" %}</div>
+    <div class="feature-media feature-media--stack reveal" data-grow>{% include screen.html src="/assets/img/astra/real/desktop-06-devices.jpg" label="Astra devices" %}{% include screen.html src="/assets/img/astra/real/desktop-11-device.jpg" label="A Walkman's own page in Astra" class="device--back" %}</div>
   </div>
 </section>
 
@@ -152,7 +152,7 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <h2>Your year in music, <em>from what you really played.</em></h2>
       <p>See your month, your year or all time: hours listened, top songs and top artists. Then play your top songs in one tap.</p>
     </div>
-    <div class="feature-media reveal" data-grow>{% include screen.html ui="rewind" label="Astra Rewind" %}</div>
+    <div class="feature-media reveal" data-grow>{% include screen.html src="/assets/img/astra/real/desktop-13-rewind.jpg" label="Astra Rewind" %}</div>
   </div>
 </section>
 
@@ -164,9 +164,9 @@ styles: [/assets/css/astra-ui.css, /assets/css/tour.css, /assets/css/astra.css]
       <p class="lede reveal">The phone page streams your whole library over your own private network, now with HLS streaming so songs start faster and hold up better on a weak signal. The next 15 minutes of music load ahead, so skips are instant and dead spots don't stop the music, and Auto quality switches to a lighter copy on a weak signal. Browse, play, tune in to Astra Radio, add songs from your phone and review Smart Library. On a Fire TV, Astra TV plays with the remote. Astra for iPhone and iPad is on its way.</p>
     </div>
     <div class="anywhere-row">
-      {% include screen.html device="phone" src="/assets/img/astra/real/phone-06-album.jpg" label="An album in Astra on the phone" class="reveal" %}
+      {% include screen.html device="phone" src="/assets/img/astra/real/phone-10-now-playing.jpg" label="Now Playing in Astra on the phone" class="reveal" %}
       {% include screen.html device="tv" src="/assets/img/astra/real/tv-01-home.jpg" label="Astra on the TV" class="reveal" %}
-      {% include screen.html device="phone" src="/assets/img/astra/real/phone-04-playlists.jpg" label="Astra playlists on the phone" class="reveal" %}
+      {% include screen.html device="phone" src="/assets/img/astra/real/phone-12-lyrics.jpg" label="Timed lyrics in Astra on the phone" class="reveal" %}
     </div>
   </div>
 </section>

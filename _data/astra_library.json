@@ -1,0 +1,29 @@
+{
+  "about": "The made-up library every Astra demo and picture on the site uses (names and covers from Astra's look package). The music is made by tools/astra-demo-songs.py, so nobody else owns it. To use real songs, change this file and put song-N.mp3 / song-N.bin in astra/preview/songs/. Give the license and credit in each album's \"credit\".",
+  "albums": [
+    { "name": "Velvet Orbit", "artist": "Nova Lark", "year": 2024, "cover": "velvet-orbit", "accent": "#b48cff", "genre": "Synthwave", "songs": ["Gravity Lessons", "Satellite Hearts", "Velvet Orbit", "Low Earth", "Afterglow Engine"] },
+    { "name": "Glass Cities", "artist": "Mira Solace", "year": 2026, "cover": "glass-cities", "accent": "#ff8cd7", "genre": "Electronic", "songs": ["Glass Cities", "Skyline Choir", "Reflections", "Rooftop Summer"] },
+    { "name": "Slow Comets", "artist": "Juniper Fields", "year": 2023, "cover": "slow-comets", "accent": "#7da0eb", "genre": "Ambient", "songs": ["Slow Comets", "Halley", "Drift", "Blue Hour", "Tail of Light"] },
+    { "name": "Neon Tidepool", "artist": "Kiro Vale", "year": 2025, "cover": "neon-tidepool", "accent": "#5af0d2", "genre": "Chillwave", "songs": ["Tidepool", "Saltwater Static", "Coral Code", "Undertow", "Glow Current"] },
+    { "name": "Golden Hour Radio", "artist": "Lumen Avenue", "year": 2022, "cover": "golden-hour-radio", "accent": "#ffdc64", "genre": "Indie", "songs": ["Golden Hour", "Sunday Records", "Front Porch", "Warm Static"] },
+    { "name": "Midnight Garden", "artist": "Ash & Ember", "year": 2019, "cover": "midnight-garden", "accent": "#ff6464", "genre": "Indie rock", "songs": ["Night Bloom", "Iron Roses", "Garden Gate", "Moth to Flame"] },
+    { "name": "Static Bloom", "artist": "Hollow Pines", "year": 2020, "cover": "static-bloom", "accent": "#91e678", "genre": "Folktronica", "songs": ["Static Bloom", "Pine Smoke", "Echo Valley", "Wildfire Season"] },
+    { "name": "Paper Lanterns", "artist": "The Quiet Harbor", "year": 2021, "cover": "paper-lanterns", "accent": "#ffb45f", "genre": "Acoustic", "songs": ["Lantern Light", "Harbor Song", "Folded Maps", "Small Fires"] }
+  ],
+  "playlists": [
+    { "name": "Late Night Drive", "accent": "#e667c8", "songs": ["Velvet Orbit", "Tidepool", "Glass Cities", "Slow Comets", "Saltwater Static", "Low Earth", "Coral Code"] },
+    { "name": "Rainy Day", "accent": "#5a8ce6", "songs": ["Halley", "Harbor Song", "Drift", "Moth to Flame", "Warm Static", "Small Fires"] },
+    { "name": "Sunday Morning", "accent": "#e6af46", "songs": ["Lantern Light", "Golden Hour", "Blue Hour", "Sunday Records", "Front Porch", "Folded Maps"] },
+    { "name": "Workout Mix", "accent": "#a05ae6", "songs": ["Static Bloom", "Wildfire Season", "Reflections", "Glow Current", "Rooftop Summer", "Iron Roses", "Afterglow Engine"] }
+  ],
+  "players": [
+    { "name": "iPod shuffle", "type": "ipod_shuffle_4g", "model": "shuffle 4G", "connected": true, "songs": 13, "on": [0, 1] },
+    { "name": "Walkman NWZ-E383", "type": "sony_walkman", "model": "NWZ-E383", "connected": true, "songs": 26, "on": [0, 2, 3] },
+    { "name": "Walkman NW-S764", "type": "sony_walkman", "model": "NW-S764", "connected": false, "songs": 19, "on": [1, 2, 3] }
+  ],
+  "lyrics": {
+    "Velvet Orbit": ["Turn the dial until it glows", "Violet light on empty roads", "I keep circling back to you", "Round and round the way moons do", "", "Velvet orbit, hold me near", "Every star is tuned in here", "Velvet orbit, never land", "Hold the night inside your hand"],
+    "Tidepool": ["Little lights beneath the foam", "Every wave is walking home", "Leave your worries on the sand", "Let the water hold your hand", "", "In the tidepool, slow and bright", "We are swimming in the light", "In the tidepool, you and me", "Tiny pieces of the sea"],
+    "Golden Hour": ["Windows down and nowhere fast", "Hoping that the light will last", "Radio is singing low", "Something that we used to know", "", "Golden hour, stay a while", "Paint the kitchen in your smile", "Golden hour, don't go yet", "This is one I won't forget"]
+  }
+}
